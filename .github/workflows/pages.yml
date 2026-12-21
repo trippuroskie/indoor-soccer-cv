@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   package:
-    if: github.repository == 'trippuroskie/indoor-soccer-cv'
+    if: github.repository == 'trippuroskie/soccer-vision'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

@@ -1,5 +1,5 @@
 [project]
-name = "indoor-soccer-cv"
+name = "soccer-vision"
 version = "0.1.0"
 description = "Fixed-camera indoor 6v6 soccer computer vision analytics pipeline"
 requires-python = ">=3.11"
