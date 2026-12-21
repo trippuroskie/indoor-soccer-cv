@@ -1,0 +1,17 @@
+[project]
+name = "indoor-soccer-cv"
+version = "0.1.0"
+description = "Fixed-camera indoor 6v6 soccer computer vision analytics pipeline"
+requires-python = ">=3.11"
+dependencies = [
+    "ultralytics>=8.3.0",
+    "supervision>=0.25.0",
+    "opencv-python>=4.10.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "matplotlib>=3.9.0",
+    "pillow>=10.0.0",
+    "lap>=0.5.12",
+    "einops>=0.8.0",
+]

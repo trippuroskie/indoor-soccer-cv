@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOCCER VISION — AI Match Intelligence</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-grad: radial-gradient(circle at 20% 0%, #121c33 0%, #070b14 55%);
+      --card: #0e1424;
+      --card-2: #141c31;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #8b9bb4;
+      --team-a: #6382f6;
+      --team-a-glow: rgba(99, 130, 246, 0.45);
+      --team-b: #ff7344;
+      --team-b-glow: rgba(255, 115, 68, 0.45);
+      --focus: #fbbf24;
+      --focus-glow: rgba(251, 191, 36, 0.5);
+      --emerald: #10b981;
+      --pink: #ec4899;
+      --violet: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Top Match Switcher & Section Nav Bar ── */
+    .match-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 12px;
+      max-width: 1760px;
+      margin: 0 auto;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      flex-wrap: wrap;
+    }
+    .match-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .topbar-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .match-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .match-pill:hover {
+      border-color: var(--border-hi);
+      color: #fff;
+      background: rgba(30, 41, 59, 0.9);
+    }
+    .match-pill.active {
+      background: linear-gradient(90deg, rgba(99, 130, 246, 0.3), rgba(168, 85, 247, 0.3));
+      border-color: rgba(129, 140, 248, 0.85);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(99, 130, 246, 0.25);
+    }
+    .match-pill .mp-venue {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .match-pill.active .mp-venue { color: #c7d2fe; }
+
+    .nav-jumps {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-jump-btn {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .nav-jump-btn:hover {
+      color: #fff;
+      border-color: rgba(99, 130, 246, 0.65);
+      background: rgba(99, 130, 246, 0.18);
+    }
+    .nav-jump-btn.accent-btn {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+    }
+
+    /* ── Main Broadcast Shell (fits cleanly in 1440x860 desktop viewport) ── */
+    .broadcast-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 364px;
+      gap: 10px;
+      padding: 10px;
+      max-width: 1760px;
+      margin: 0 auto;
+      height: calc(100vh - 44px);
+      min-height: 720px;
+    }
+
+    @media (max-width: 1120px) {
+      .broadcast-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+    }
+
+    .left-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .right-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(18, 25, 43, 0.94) 0%, rgba(12, 17, 30, 0.96) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ── Video Frame ── */
+    .video-stage {
+      position: relative;
+      background: #02040a;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(139, 92, 246, 0.25);
+      box-shadow: 0 0 0 1px rgba(99, 130, 246, 0.12), 0 16px 40px rgba(0, 0, 0, 0.5);
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .video-box {
+      position: relative;
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      background: #02040a;
+      overflow: hidden;
+    }
+
+    .video-box video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #02040a;
+    }
+
+    /* Top-left subtle broadcast mode strip */
+    .video-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(8, 12, 23, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .hud-pill:hover {
+      background: rgba(20, 29, 51, 0.92);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .hud-pill.active {
+      background: rgba(99, 130, 246, 0.28);
+      color: #fff;
+      border-color: rgba(99, 130, 246, 0.75);
+      box-shadow: 0 0 12px rgba(99, 130, 246, 0.25);
+    }
+
+    .hud-pill.focus-badge {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+
+    /* Compact sleek playback bar */
+    .transport-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(9, 13, 24, 0.96);
+      border-top: 1px solid var(--border);
+    }
+
+    .play-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(99, 130, 246, 0.45);
+      background: linear-gradient(135deg, #6382f6, #8b5cf6);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .play-btn:hover { filter: brightness(1.12); }
+
+    .scrubber {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    .scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px var(--team-a);
+      border: 2px solid var(--team-a);
+    }
+
+    .time-readout {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 96px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      color: #fff;
+      border-color: var(--team-a);
+      background: rgba(99, 130, 246, 0.2);
+    }
+
+    /* ── Bottom 3-Panel Telemetry Dock ── */
+    .bottom-dock {
+      display: grid;
+      grid-template-columns: 1.55fr 0.95fr 1.05fr;
+      gap: 10px;
+      height: 214px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
+      .bottom-dock { grid-template-columns: 1fr; height: auto; }
+    }
+
+    .dock-card {
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .dock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .dock-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .grad-chip {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(99, 130, 246, 0.25), rgba(236, 72, 153, 0.28));
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      color: #e9d5ff;
+      white-space: nowrap;
+    }
+
+    .canvas-fill {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+    .canvas-fill canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Head-to-Head mirrored bars */
+    .h2h-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 5px;
+      padding-top: 0;
+    }
+    .h2h-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .h2h-nums {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: baseline;
+      font-variant-numeric: tabular-nums;
+    }
+    .h2h-val-a { font-size: 14px; font-weight: 800; color: #f8fafc; text-align: left; }
+    .h2h-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 8px;
+    }
+    .h2h-val-b { font-size: 14px; font-weight: 800; color: #f8fafc; text-align: right; }
+
+    .h2h-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      display: flex;
+      overflow: hidden;
+      gap: 2px;
+    }
+    .h2h-fill-a {
+      background: linear-gradient(90deg, #4f46e5, #6382f6);
+      border-radius: 999px 0 0 999px;
+      transition: width 0.25s ease;
+    }
+    .h2h-fill-b {
+      background: linear-gradient(90deg, #fb923c, #ff5d38);
+      border-radius: 0 999px 999px 0;
+      transition: width 0.25s ease;
+    }
+    .h2h-foot {
+      font-size: 9px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Right Sidebar ── */
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, rgba(20, 28, 52, 0.95), rgba(13, 18, 33, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+    }
+    .brand-title .accent {
+      background: linear-gradient(90deg, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .brand-clock-wrap {
+      text-align: right;
+    }
+    .brand-clock {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+    .live-pill .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+    .live-pill.paused {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .live-pill.paused .dot {
+      background: #fbbf24;
+      box-shadow: 0 0 6px #fbbf24;
+    }
+
+    /* Emerald Active Possession Card (Padel Vision Rally Card) */
+    .possession-card {
+      position: relative;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: linear-gradient(125deg, #047857 0%, #065f46 42%, #0b2421 100%);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      box-shadow: 0 10px 26px rgba(4, 120, 87, 0.26);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .possession-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #34d399;
+      box-shadow: 0 0 12px #34d399;
+    }
+
+    .poss-num-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 56px;
+    }
+    .poss-micro {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #a7f3d0;
+      text-transform: uppercase;
+    }
+    .poss-big {
+      font-size: 34px;
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .poss-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .poss-status {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .poss-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: #d1fae5;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .poss-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 7px;
+      min-height: 10px;
+      flex-wrap: wrap;
+    }
+    .poss-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .poss-dot:hover { transform: scale(1.35); }
+
+    .poss-ring-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 3px solid #34d399;
+      box-shadow: 0 0 10px #34d399;
+      align-self: flex-start;
+      flex-shrink: 0;
+    }
+
+    /* Live Players 2x2 Grid */
+    .players-panel {
+      padding: 11px 12px 10px;
+    }
+
+    .players-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .player-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(24, 33, 58, 0.85), rgba(14, 20, 36, 0.95));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      overflow: hidden;
+    }
+
+    .player-card:hover {
+      border-color: rgba(148, 163, 184, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .player-card.team-0 {
+      box-shadow: inset 0 0 0 1px rgba(99, 130, 246, 0.22);
+    }
+    .player-card.team-1 {
+      box-shadow: inset 0 0 0 1px rgba(255, 115, 68, 0.22);
+    }
+    .player-card.is-focus {
+      border-color: rgba(251, 191, 36, 0.85);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.18), inset 0 0 0 1px rgba(251, 191, 36, 0.45);
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 54px;
+      height: 66px;
+      border-radius: 9px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .avatar-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #fff;
+    }
+
+    .code-badge {
+      position: absolute;
+      left: 3px;
+      bottom: 3px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 0.03em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .code-badge.t0 { background: var(--team-a); }
+    .code-badge.t1 { background: var(--team-b); }
+    .code-badge.tf { background: var(--focus); color: #0b1120; }
+
+    .pcard-right {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .gauge-box {
+      position: relative;
+      width: 66px;
+      height: 54px;
+    }
+    .gauge-box svg {
+      width: 66px;
+      height: 54px;
+      overflow: visible;
+    }
+    .gauge-val {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 6px;
+    }
+    .gauge-num {
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .gauge-unit {
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pcard-stats {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      margin-top: 3px;
+      padding: 0 2px;
+    }
+
+    /* Bench / extra 6v6 player quick-selector strip */
+    .bench-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .bench-strip::-webkit-scrollbar { display: none; }
+    .bench-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+    .bench-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.14s;
+    }
+    .bench-chip.t0 { border-color: rgba(99, 130, 246, 0.45); color: #bfdbfe; }
+    .bench-chip.t1 { border-color: rgba(255, 115, 68, 0.45); color: #fed7aa; }
+    .bench-chip.active {
+      background: var(--focus);
+      color: #090d16;
+      border-color: var(--focus);
+    }
+
+    /* 2.5D Perspective Pitch Heatmap Card */
+    .pitch-panel {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 10px;
+      min-height: 0;
+    }
+
+    .pitch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .view-toggle {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, rgba(99, 130, 246, 0.35), rgba(168, 85, 247, 0.38));
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      color: #f3e8ff;
+      cursor: pointer;
+    }
+
+    .pitch-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .legend-teams { display: flex; gap: 10px; align-items: center; }
+    .leg-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .heat-scale {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 8.5px;
+    }
+    .heat-grad {
+      width: 46px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1e3a8a, #6382f6, #f472b6, #ff7344, #fde047);
+    }
+
+    .pitch-canvas-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+    .pitch-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* ── Below-the-fold Deep Analytics Drawer (Events + Pose + Full 6v6 Roster) ── */
+    .deep-section {
+      max-width: 1760px;
+      margin: 0 auto;
+      padding: 0 12px 24px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 1120px) {
+      .deep-section { grid-template-columns: 1fr; }
+    }
+
+    .deep-card {
+      padding: 14px 16px;
+    }
+
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .roster-table th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .roster-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+    .roster-table tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .roster-table tbody tr:hover {
+      background: rgba(99, 130, 246, 0.09);
+    }
+    .roster-table tbody tr.focus-row {
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .mini-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      object-fit: cover;
+      vertical-align: middle;
+      margin-right: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .event-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .event-item:hover {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(99, 130, 246, 0.45);
+    }
+    .event-item.active-ev {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .ev-tag {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .ev-PASS { background: rgba(99, 130, 246, 0.22); color: #93c5fd; }
+    .ev-SHOT { background: rgba(251, 191, 36, 0.25); color: #fde047; }
+    .ev-INTERCEPTION { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+    .ev-CONTROL { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+
+    .foot-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(168, 85, 247, 0.18);
+      color: #d8b4fe;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 5px;
+    }
+    .f-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .f-pill.active {
+      background: rgba(99, 130, 246, 0.22);
+      border-color: var(--team-a);
+      color: #fff;
+    }
+
+    /* ── Whole-Match Professional Summary Pane (Premier League / Opta / FotMob Style) ── */
+    .pro-section {
+      max-width: 1760px;
+      margin: 0 auto;
+      padding: 6px 12px 14px;
+    }
+
+    .pro-summary-panel {
+      padding: 18px 20px 20px;
+      background: linear-gradient(180deg, rgba(16, 23, 41, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .pro-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+      .pro-header { grid-template-columns: 1fr; text-align: center; }
+    }
+
+    .pro-team-side {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .pro-team-side.right {
+      justify-content: flex-end;
+      text-align: right;
+    }
+    .pro-crest {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .pro-crest.t0 {
+      background: linear-gradient(135deg, #4f46e5, #6382f6);
+      box-shadow: 0 0 18px rgba(99, 130, 246, 0.4);
+    }
+    .pro-crest.t1 {
+      background: linear-gradient(135deg, #f97316, #ff5d38);
+      box-shadow: 0 0 18px rgba(255, 115, 68, 0.4);
+    }
+    .pro-team-name {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .pro-team-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .pro-center-meta {
+      text-align: center;
+    }
+    .pro-match-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.02em;
+    }
+    .pro-match-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pro-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+    .pro-src-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .pro-src-link:hover { text-decoration: underline; }
+
+    /* Top KPI Ribbon inside Pro Summary */
+    .pro-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1120px) {
+      .pro-kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .pro-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .pro-kpi-card {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .pro-kpi-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .pro-kpi-val {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+    .pro-kpi-sub {
+      font-size: 10px;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Two-column Pro Stat Sheet */
+    .pro-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    @media (max-width: 960px) {
+      .pro-stat-grid { grid-template-columns: 1fr; gap: 14px; }
+    }
+    .pro-col-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(11, 16, 30, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .pro-col-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pro-stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pro-stat-top {
+      display: grid;
+      grid-template-columns: minmax(76px, 1fr) auto minmax(76px, 1fr);
+      align-items: baseline;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pro-val-a {
+      font-size: 14px;
+      font-weight: 800;
+      color: #e2e8f0;
+      text-align: left;
+    }
+    .pro-val-b {
+      font-size: 14px;
+      font-weight: 800;
+      color: #e2e8f0;
+      text-align: right;
+    }
+    .pro-val-a.lead { color: #93c5fd; }
+    .pro-val-b.lead { color: #fdba74; }
+    .pro-val-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+    .pro-stat-name {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      text-align: center;
+    }
+    .pro-bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      display: flex;
+      overflow: hidden;
+      gap: 2px;
+    }
+    .pro-bar-a {
+      background: linear-gradient(90deg, #4338ca, #6382f6);
+      border-radius: 999px 0 0 999px;
+      transition: width 0.35s ease;
+    }
+    .pro-bar-b {
+      background: linear-gradient(90deg, #fb923c, #f95335);
+      border-radius: 0 999px 999px 0;
+      transition: width 0.35s ease;
+    }
+
+    .pro-footer-strip {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pose-split-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Cross-Match Comparison Pane ── */
+    .compare-panel {
+      padding: 16px 20px 18px;
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .compare-table th {
+      text-align: left;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .compare-table td {
+      padding: 9px 9px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      font-variant-numeric: tabular-nums;
+      vertical-align: middle;
+    }
+    .compare-table tbody tr {
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .compare-table tbody tr:hover {
+      background: rgba(99, 130, 246, 0.09);
+    }
+    .compare-table tbody tr.active-match-row {
+      background: rgba(99, 130, 246, 0.16);
+      box-shadow: inset 3px 0 0 var(--team-a);
+    }
+    .cmp-thumb {
+      width: 58px;
+      height: 34px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+    .cmp-match-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cmp-mini-bar {
+      width: 96px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      display: flex;
+      overflow: hidden;
+      gap: 1px;
+      margin-top: 3px;
+    }
+    .cmp-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .cmp-metric-card {
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: rgba(11, 16, 30, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .cmp-metric-head {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .cmp-bar-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cmp-bar-row:last-child { margin-bottom: 0; }
+    .cmp-bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+    }
+    .cmp-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    #replay { display: none; }
+    .demo #replay { display: block; width: 100%; height: 100%; cursor: pointer; }
+    .demo #matchVideo, .demo #videoSources { display: none; }
+    .demo .hud-pill { cursor: default; }
+    .demo .hud-pill[href] { cursor: pointer; text-decoration: none; }
+    #demoLinks { display: none; }
+    .demo #demoLinks { display: flex; }
+    @media (max-width: 1120px) {
+      .video-stage { flex: none; }
+      .video-box { flex: none; aspect-ratio: 16 / 9; }
+      .pitch-panel { min-height: 320px; }
+      .deep-card { min-width: 0; overflow-x: auto; }
+    }
+    @media (max-width: 900px) {
+      .dock-card { height: 216px; }
+      .match-topbar { position: static; }
+      .match-pill .mp-venue { display: none; }
+      .transport-bar { padding: 6px; gap: 6px; }
+      .scrubber { min-width: 0; }
+      .nav-jumps { flex-wrap: wrap; }
+      .video-hud-top { top: 4px; left: 4px; right: 4px; }
+      .hud-pill { font-size: 9px; padding: 3px 5px; }
+      #metaHudBadge { display: none; }
+      .demo .video-box { aspect-ratio: 1.65; }
+    }
+    section[id] { scroll-margin-top: 52px; }
+  </style>
+</head>
+<body>
+  <!-- ═══════════════ TOP MATCH SWITCHER & QUICK-NAV BAR ═══════════════ -->
+  <nav class="match-topbar" id="matchTopbar">
+    <div class="match-pills" id="matchPills">
+      <span class="topbar-label">6v6 MATCHES</span>
+      <span class="match-pill active">Loading matches…</span>
+    </div>
+    <div class="nav-jumps">
+      <a class="nav-jump-btn accent-btn" href="#matchSummarySection">📊 Match Summary</a>
+      <a class="nav-jump-btn" href="#compareMatchesSection">⚖️ Compare Matches</a>
+      <a class="nav-jump-btn" href="#rosterSection">6v6 Roster</a>
+    </div>
+  </nav>
+
+  <div class="broadcast-shell">
+    <!-- ═══════════════ LEFT STAGE: VIDEO + 3-PANEL TELEMETRY DOCK ═══════════════ -->
+    <div class="left-stage">
+      <div class="video-stage">
+        <div class="video-box">
+          <video id="matchVideo" playsinline muted loop preload="auto"></video>
+          <canvas id="replay" aria-label="Match replay from tracking data. Select a player to follow them."></canvas>
+          <div class="video-hud-top">
+            <div class="hud-group" id="demoLinks">
+              <span class="hud-pill active">Tracking replay</span>
+              <a class="hud-pill" id="sourceLink" target="_blank" rel="noopener">Original match ↗</a>
+              <a class="hud-pill" href="https://github.com/trippuroskie/indoor-soccer-cv" target="_blank" rel="noopener">GitHub ↗</a>
+            </div>
+            <div class="hud-group" id="videoSources">
+              <button class="hud-pill active" id="srcAnnotated">AI Vision</button>
+              <button class="hud-pill" id="srcRaw">Raw</button>
+              <button class="hud-pill" id="srcHighlight">★ Focus Reel</button>
+            </div>
+            <div class="hud-group">
+              <span class="hud-pill focus-badge" id="focusHudBadge">★ Focus: —</span>
+              <span class="hud-pill" id="metaHudBadge">YOLO11-seg + Re-ID</span>
+            </div>
+          </div>
+        </div>
+        <div class="transport-bar">
+          <button class="play-btn" id="playBtn" title="Play / Pause (Space)">▶</button>
+          <input type="range" class="scrubber" id="scrubber" min="0" max="20" step="0.03" value="0" />
+          <div class="time-readout" id="timeReadout">00:00.0 / 00:20.0</div>
+          <button class="speed-btn" data-rate="0.5">0.5×</button>
+          <button class="speed-btn active" data-rate="1">1×</button>
+        </div>
+      </div>
+
+      <!-- Bottom 3-Panel Dock (Match Flow · Action DNA · Head to Head) -->
+      <div class="bottom-dock">
+        <section class="panel dock-card">
+          <div class="dock-head">
+            <div class="dock-title">MATCH FLOW</div>
+            <div class="grad-chip">SPEED · TOUCHES · POSSESSION</div>
+          </div>
+          <div class="canvas-fill">
+            <canvas id="flowCanvas"></canvas>
+          </div>
+        </section>
+
+        <section class="panel dock-card">
+          <div class="dock-head">
+            <div class="dock-title">ACTION DNA</div>
+            <span style="font-size:9px;color:var(--muted);font-weight:700;" id="dnaSubtitle">6-AXIS RADAR</span>
+          </div>
+          <div class="canvas-fill">
+            <canvas id="radarCanvas"></canvas>
+          </div>
+        </section>
+
+        <section class="panel dock-card">
+          <div class="dock-head">
+            <div class="dock-title">HEAD TO HEAD</div>
+            <span style="font-size:9px;color:var(--muted);font-weight:700;" id="h2hScope">LIVE CUMULATIVE</span>
+          </div>
+          <div class="h2h-list">
+            <div class="h2h-row">
+              <div class="h2h-nums">
+                <span class="h2h-val-a" id="h2hDistA">0m</span>
+                <span class="h2h-lbl">DISTANCE</span>
+                <span class="h2h-val-b" id="h2hDistB">0m</span>
+              </div>
+              <div class="h2h-bar">
+                <div class="h2h-fill-a" id="barDistA" style="width:50%"></div>
+                <div class="h2h-fill-b" id="barDistB" style="width:50%"></div>
+              </div>
+            </div>
+            <div class="h2h-row">
+              <div class="h2h-nums">
+                <span class="h2h-val-a" id="h2hSpdA">0.0</span>
+                <span class="h2h-lbl">TOP KM/H</span>
+                <span class="h2h-val-b" id="h2hSpdB">0.0</span>
+              </div>
+              <div class="h2h-bar">
+                <div class="h2h-fill-a" id="barSpdA" style="width:50%"></div>
+                <div class="h2h-fill-b" id="barSpdB" style="width:50%"></div>
+              </div>
+            </div>
+            <div class="h2h-row">
+              <div class="h2h-nums">
+                <span class="h2h-val-a" id="h2hTchA">0</span>
+                <span class="h2h-lbl">TOUCHES</span>
+                <span class="h2h-val-b" id="h2hTchB">0</span>
+              </div>
+              <div class="h2h-bar">
+                <div class="h2h-fill-a" id="barTchA" style="width:50%"></div>
+                <div class="h2h-fill-b" id="barTchB" style="width:50%"></div>
+              </div>
+            </div>
+            <div class="h2h-row">
+              <div class="h2h-nums">
+                <span class="h2h-val-a" id="h2hPossA">50%</span>
+                <span class="h2h-lbl">POSSESSION</span>
+                <span class="h2h-val-b" id="h2hPossB">50%</span>
+              </div>
+              <div class="h2h-bar">
+                <div class="h2h-fill-a" id="barPossA" style="width:50%"></div>
+                <div class="h2h-fill-b" id="barPossB" style="width:50%"></div>
+              </div>
+            </div>
+            <div class="h2h-foot" id="h2hFootNote">SINGLE-CAMERA 6v6 CV · POSE FOOT TRACKING</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ═══════════════ RIGHT RAIL: BRAND · POSSESSION · PLAYERS · 2.5D PITCH ═══════════════ -->
+    <aside class="right-rail">
+      <!-- Brand + Live Clock -->
+      <div class="brand-bar">
+        <div class="brand-left">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M2 12C4.5 7 8 4.5 12 4.5C16 4.5 19.5 7 22 12C19.5 17 16 19.5 12 19.5C8 19.5 4.5 17 2 12Z" stroke="white" stroke-width="2" />
+              <circle cx="12" cy="12" r="3.4" fill="white" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">SOCCER <span class="accent">VISION</span></div>
+            <div class="brand-sub">AI MATCH INTELLIGENCE</div>
+          </div>
+        </div>
+        <div class="brand-clock-wrap">
+          <div class="brand-clock" id="brandClock">00:00.0</div>
+          <div class="live-pill paused" id="liveBadge"><span class="dot"></span><span id="liveText">READY</span></div>
+        </div>
+      </div>
+
+      <!-- Active Possession Sequence Card (Emerald Gradient) -->
+      <div class="possession-card" id="possCard">
+        <div class="poss-num-box">
+          <span class="poss-micro">POSSESSION</span>
+          <span class="poss-big" id="seqNum">01</span>
+        </div>
+        <div class="poss-body">
+          <div class="poss-status" id="seqStatus">IN PLAY</div>
+          <div class="poss-meta" id="seqMeta">00:00.0 · 0 PASSES · 0 TOUCHES</div>
+          <div class="poss-dots" id="seqDots"></div>
+        </div>
+        <div class="poss-ring-icon" id="seqRing"></div>
+      </div>
+
+      <!-- Players 2x2 Live Cards + Bench Selector -->
+      <section class="panel players-panel">
+        <div class="players-head">
+          <div class="dock-title">PLAYERS <span style="color:var(--muted);font-weight:600;margin-left:4px;" id="playerCountLabel"></span></div>
+          <div class="grad-chip">LIVE</div>
+        </div>
+        <div class="players-grid" id="playersGrid"></div>
+        <div class="bench-strip" id="benchStrip"></div>
+      </section>
+
+      <!-- 2.5D Perspective Pitch Heatmap -->
+      <section class="panel pitch-panel">
+        <div class="pitch-head">
+          <div class="dock-title">PITCH HEATMAP</div>
+          <button class="view-toggle" id="viewToggleBtn">3D VIEW</button>
+        </div>
+        <div class="pitch-legend">
+          <div class="legend-teams">
+            <span><i class="leg-dot" style="background:var(--team-a)"></i><span id="legendTeamA">TEAM A</span></span>
+            <span><i class="leg-dot" style="background:var(--team-b)"></i><span id="legendTeamB">TEAM B</span></span>
+          </div>
+          <div class="heat-scale">
+            <span>LOW</span><span class="heat-grad"></span><span>HIGH</span>
+          </div>
+        </div>
+        <div class="pitch-canvas-wrap">
+          <canvas id="pitchCanvas"></canvas>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ═══════════════ WHOLE-MATCH PROFESSIONAL SUMMARY PANE ═══════════════ -->
+  <section class="pro-section" id="matchSummarySection">
+    <div class="panel pro-summary-panel">
+      <div class="pro-header">
+        <div class="pro-team-side">
+          <div class="pro-crest t0" id="proCrestA">A</div>
+          <div>
+            <div class="pro-team-name" id="proNameA">TEAM A</div>
+            <div class="pro-team-sub" id="proSubA">Cluster 0 · Darker Kit</div>
+          </div>
+        </div>
+
+        <div class="pro-center-meta">
+          <div class="grad-chip" style="display:inline-block;margin-bottom:6px;">FULL-MATCH PROFESSIONAL STAT SHEET</div>
+          <div class="pro-match-title" id="proMatchTitle">Match Summary</div>
+          <div class="pro-match-sub" id="proMatchSub">
+            <span>Loading match metadata…</span>
+          </div>
+        </div>
+
+        <div class="pro-team-side right">
+          <div>
+            <div class="pro-team-name" id="proNameB">TEAM B</div>
+            <div class="pro-team-sub" id="proSubB">Cluster 1 · Lighter Kit</div>
+          </div>
+          <div class="pro-crest t1" id="proCrestB">B</div>
+        </div>
+      </div>
+
+      <!-- 6 Broadcast Whole-Match KPI Cards -->
+      <div class="pro-kpi-strip" id="proKpiStrip"></div>
+
+      <!-- Two-Column Broadcast Split-Bar Stat Sheet -->
+      <div class="pro-stat-grid">
+        <div class="pro-col-card">
+          <div class="pro-col-title">
+            <span>ATTACKING &amp; TERRITORY</span>
+            <span style="color:var(--muted);font-weight:700;" id="proAttHeader">FULL MATCH</span>
+          </div>
+          <div id="proColAttack" style="display:flex;flex-direction:column;gap:11px;"></div>
+        </div>
+
+        <div class="pro-col-card">
+          <div class="pro-col-title">
+            <span>PASSING, PRESSING &amp; PHYSICAL</span>
+            <span style="color:var(--muted);font-weight:700;" id="proPhysHeader">FULL MATCH</span>
+          </div>
+          <div id="proColPhysical" style="display:flex;flex-direction:column;gap:11px;"></div>
+        </div>
+      </div>
+
+      <!-- Footer: Pose Body-Part Split + CV Tracking Diagnostics -->
+      <div class="pro-footer-strip" id="proFooterStrip"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ CROSS-MATCH COMPARISON PANE ═══════════════ -->
+  <section class="pro-section" id="compareMatchesSection" style="display:none;">
+    <div class="panel compare-panel">
+      <div class="dock-head">
+        <div class="dock-title">CROSS-MATCH 6v6 COMPARISON <span style="color:var(--muted);font-weight:600;margin-left:6px;">(normalized per-minute rates · click any match to load live telemetry)</span></div>
+        <div class="grad-chip" id="compareCountChip">0 MATCHES</div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Match &amp; Camera Setup</th>
+              <th>Duration</th>
+              <th>Possession Split</th>
+              <th>Tempo</th>
+              <th>Dist / min</th>
+              <th>Touches / min</th>
+              <th>Passes / min</th>
+              <th>Pass Acc.</th>
+              <th>Shots (OT)</th>
+              <th>Peak Pl / Ball</th>
+              <th>CV Health</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="cmp-bars-grid" id="compareBarsGrid"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ BELOW-THE-FOLD: FULL 6v6 ROSTER + POSE TOUCH TIMELINE ═══════════════ -->
+  <div class="deep-section" id="rosterSection">
+    <section class="panel deep-card">
+      <div class="dock-head">
+        <div class="dock-title">FULL 6v6 STITCHED ROSTER <span style="color:var(--muted);font-weight:600;margin-left:6px;">(click any player to set ★ Focus)</span></div>
+        <div class="grad-chip" id="reidChip">RE-ID STITCHED</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Team</th>
+              <th>Distance</th>
+              <th>Top Speed</th>
+              <th>Touches</th>
+              <th>Passes</th>
+              <th>Shots</th>
+              <th>Pose Foot (R/L)</th>
+            </tr>
+          </thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel deep-card">
+      <div class="dock-head">
+        <div class="dock-title">TOUCH &amp; POSE EVENT FEED</div>
+        <div class="filter-pills">
+          <button class="f-pill active" data-evfilter="all">All</button>
+          <button class="f-pill" data-evfilter="focus">★ Focus</button>
+          <button class="f-pill" data-evfilter="passes">Passes/Shots</button>
+        </div>
+      </div>
+      <div class="event-list" id="eventList"></div>
+    </section>
+  </div>
+
+  <script src="replay.js"></script>
+  <script>
+    let BASE = "/output/northvan_demo";
+    let RAW_VIDEO = "/data/clip_U7_live.mp4";
+    const COL_A = "#6382f6";
+    const COL_B = "#ff7344";
+    const COL_F = "#fbbf24";
+
+    let telemetry = null;
+    let matchesManifest = [];
+    let activeMatchId = null;
+    let tickStarted = false;
+    let focusTrackId = null;
+    let is3DPitch = true;
+    let evFilter = "all";
+    let currentFrameIdx = 0;
+    let playerMap = new Map();
+    let cardPlayerIds = [];
+    let pitchDotPositions = []; // [{id, x, y, r}] for click hit-testing
+
+    const media = document.getElementById("matchVideo");
+    const replay = document.getElementById("replay");
+    const clock = new ReplayClock();
+    let video = media;
+    let replayDots = [];
+    const scrubber = document.getElementById("scrubber");
+    const playBtn = document.getElementById("playBtn");
+    const timeReadout = document.getElementById("timeReadout");
+    const brandClock = document.getElementById("brandClock");
+    const liveBadge = document.getElementById("liveBadge");
+    const liveText = document.getElementById("liveText");
+
+    const flowCanvas = document.getElementById("flowCanvas");
+    const radarCanvas = document.getElementById("radarCanvas");
+    const pitchCanvas = document.getElementById("pitchCanvas");
+
+    function fmtClock(sec) {
+      const s = Math.max(0, sec || 0);
+      const mins = Math.floor(s / 60);
+      const rem = s - mins * 60;
+      return `${String(mins).padStart(2, "0")}:${rem < 10 ? "0" : ""}${rem.toFixed(1)}`;
+    }
+
+    function teamName(team) {
+      const mi = telemetry?.summary?.match_info || {};
+      if (team === 0) return mi.team_a_name || "Team A";
+      return mi.team_b_name || "Team B";
+    }
+
+    function teamColor(team, isFocus) {
+      if (isFocus) return COL_F;
+      return team === 0 ? COL_A : COL_B;
+    }
+
+    function sizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(rect.width));
+      const h = Math.max(10, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function findFrameIdx(t) {
+      const frames = telemetry.frames;
+      if (!frames || !frames.length) return 0;
+      let lo = 0, hi = frames.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (frames[mid].t <= t) lo = mid;
+        else hi = mid - 1;
+      }
+      return lo;
+    }
+
+    // ── Select 4 featured players for the 2×2 Padel-Vision-style Player Cards ──
+    function pickFeaturedPlayers() {
+      const all = telemetry.summary.players;
+      const teamA = all.filter(p => p.team === 0);
+      const teamB = all.filter(p => p.team === 1);
+
+      const chosen = [];
+      const addUnique = (p) => {
+        if (p && !chosen.includes(p.track_id)) chosen.push(p.track_id);
+      };
+
+      // Guarantee Focus Player is included in their team's top slot
+      const fp = playerMap.get(focusTrackId);
+      if (fp && fp.team === 0) addUnique(fp);
+      for (const p of teamA) {
+        if (chosen.filter(id => playerMap.get(id).team === 0).length >= 2) break;
+        addUnique(p);
+      }
+      if (fp && fp.team === 1) addUnique(fp);
+      for (const p of teamB) {
+        if (chosen.filter(id => playerMap.get(id).team === 1).length >= 2) break;
+        addUnique(p);
+      }
+      // Fill up to 4 if one team had <2
+      for (const p of all) {
+        if (chosen.length >= 4) break;
+        addUnique(p);
+      }
+      // Keep Team A on top row, Team B on bottom row
+      chosen.sort((a, b) => {
+        const pa = playerMap.get(a), pb = playerMap.get(b);
+        if (pa.team !== pb.team) return pa.team - pb.team;
+        if (a === focusTrackId) return -1;
+        if (b === focusTrackId) return 1;
+        return 0;
+      });
+      cardPlayerIds = chosen;
+    }
+
+    // ── Build 2×2 Player Cards + Bench Strip ──
+    function renderPlayerCardSkeletons() {
+      pickFeaturedPlayers();
+      const grid = document.getElementById("playersGrid");
+      grid.innerHTML = "";
+
+      for (const tid of cardPlayerIds) {
+        const p = playerMap.get(tid);
+        if (!p) continue;
+        const isFocus = tid === focusTrackId;
+        const col = teamColor(p.team, isFocus);
+        const badgeCls = isFocus ? "tf" : (p.team === 0 ? "t0" : "t1");
+        const avatarHtml = p.avatar
+          ? `<img src="${BASE}/${p.avatar}?v=${Date.now()}" alt="${p.code}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div class="avatar-fallback" style="display:none;background:${col}33">${p.code}</div>`
+          : `<div class="avatar-fallback" style="background:${col}33">${p.code}</div>`;
+
+        const card = document.createElement("div");
+        card.className = `player-card team-${p.team}${isFocus ? " is-focus" : ""}`;
+        card.dataset.tid = tid;
+        card.innerHTML = `
+          <div class="avatar-wrap">
+            ${avatarHtml}
+            <span class="code-badge ${badgeCls}">${isFocus ? "★ " : ""}${p.code}</span>
+          </div>
+          <div class="pcard-right">
+            <div class="gauge-box">
+              <svg viewBox="0 0 66 54">
+                <path d="M 10 44 A 25 25 0 1 1 56 44" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="5.5" stroke-linecap="round"/>
+                <path id="arc-${tid}" d="M 10 44 A 25 25 0 1 1 56 44" fill="none" stroke="${col}" stroke-width="5.5" stroke-linecap="round"
+                      stroke-dasharray="116" stroke-dashoffset="116" style="filter: drop-shadow(0 0 4px ${col}); transition: stroke-dashoffset 0.14s linear;"/>
+              </svg>
+              <div class="gauge-val">
+                <span class="gauge-num" id="spd-${tid}">0.0</span>
+                <span class="gauge-unit">KM/H</span>
+              </div>
+            </div>
+            <div class="pcard-stats">
+              <span id="dst-${tid}">0m</span>
+              <span id="tch-${tid}">${p.touches} TCH</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", () => setFocusPlayer(tid));
+        grid.appendChild(card);
+      }
+
+      // Bench strip for all other 6v6 players
+      const bench = document.getElementById("benchStrip");
+      const all = telemetry.summary.players;
+      document.getElementById("playerCountLabel").textContent = `(${all.length} TRACKED)`;
+      bench.innerHTML = `<span class="bench-label">6v6 Roster:</span>`;
+      for (const p of all) {
+        const chip = document.createElement("button");
+        chip.className = `bench-chip t${p.team}${p.track_id === focusTrackId ? " active" : ""}`;
+        chip.textContent = `${p.track_id === focusTrackId ? "★ " : ""}${p.code}`;
+        chip.title = `${p.code} · ${p.distance_m}m · ${p.touches} touches · Top ${p.top_speed_kmh} km/h`;
+        chip.addEventListener("click", () => setFocusPlayer(p.track_id));
+        bench.appendChild(chip);
+      }
+    }
+
+    function setFocusPlayer(tid) {
+      focusTrackId = tid;
+      const fp = playerMap.get(tid);
+      document.getElementById("focusHudBadge").textContent = fp
+        ? `★ Focus: ${fp.code} (${teamName(fp.team)})`
+        : "★ Focus: —";
+      renderPlayerCardSkeletons();
+      renderRosterTable();
+      renderEventFeed();
+      updateFrameUI(currentFrameIdx);
+    }
+
+    // ── Roster Table & Pose Event Feed ──
+    function renderRosterTable() {
+      const tbody = document.getElementById("rosterBody");
+      tbody.innerHTML = "";
+      for (const p of telemetry.summary.players) {
+        const isFocus = p.track_id === focusTrackId;
+        const tr = document.createElement("tr");
+        if (isFocus) tr.className = "focus-row";
+        const avatarImg = p.avatar
+          ? `<img class="mini-avatar" src="${BASE}/${p.avatar}" alt="${p.code}" onerror="this.style.display='none'"/>`
+          : "";
+        const footStr = (p.right_foot + p.left_foot) > 0
+          ? `<span class="foot-tag">R:${p.right_foot} / L:${p.left_foot}</span>`
+          : `<span style="color:var(--muted)">—</span>`;
+        tr.innerHTML = `
+          <td style="font-weight:800;">${avatarImg}${isFocus ? "★ " : ""}${p.code}</td>
+          <td><span style="color:${p.team === 0 ? COL_A : COL_B};font-weight:700;">${teamName(p.team)}</span></td>
+          <td>${p.distance_m.toFixed(1)} m</td>
+          <td>${p.top_speed_kmh.toFixed(1)} km/h</td>
+          <td>${p.touches}</td>
+          <td>${p.passes}</td>
+          <td>${p.shots}</td>
+          <td>${footStr}</td>
+        `;
+        tr.addEventListener("click", () => setFocusPlayer(p.track_id));
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderEventFeed() {
+      const list = document.getElementById("eventList");
+      list.innerHTML = "";
+      const touches = telemetry.touches || [];
+      const filtered = touches.filter(ev => {
+        if (evFilter === "focus") return ev.id === focusTrackId;
+        if (evFilter === "passes") return ev.action === "PASS" || ev.action === "SHOT";
+        return true;
+      });
+      if (!filtered.length) {
+        list.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:12px;">No events for this filter yet.</div>`;
+        return;
+      }
+      for (const ev of filtered) {
+        const row = document.createElement("div");
+        row.className = "event-item";
+        row.dataset.t = ev.t;
+        const col = ev.id === focusTrackId ? COL_F : (ev.team === 0 ? COL_A : COL_B);
+        const poseHtml = ev.body_part && ev.body_part !== "Unknown"
+          ? `<span class="foot-tag">${ev.body_part}</span>`
+          : "";
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-family:monospace;color:var(--muted);font-size:11px;">${fmtClock(ev.t)}</span>
+            <span style="font-weight:800;color:${col};">${ev.code}</span>
+            <span class="ev-tag ev-${ev.action}">${ev.action}</span>
+            ${poseHtml}
+          </div>
+          <span style="font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;">Ball ${ev.ball_kmh} km/h</span>
+        `;
+        row.addEventListener("click", () => {
+          video.currentTime = Math.max(0, ev.t - 0.6);
+          if (video.paused) video.play().catch(() => {});
+        });
+        list.appendChild(row);
+      }
+    }
+
+    // ── Canvas 1: MATCH FLOW (Mirrored Team A up / Team B down speed wave + touch dots) ──
+    function drawMatchFlow(fIdx) {
+      const { ctx, w, h } = sizeCanvas(flowCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const frames = telemetry.frames;
+      if (!frames.length) return;
+      const tMax = Math.max(frames[frames.length - 1].t, 1);
+      const curT = frames[fIdx].t;
+
+      const padL = 42, padR = 38, padT = 18, padB = 20;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const midY = padT + plotH * 0.5;
+      const maxSpd = 24.0; // km/h scale
+
+      const xOf = (t) => padL + (t / tMax) * plotW;
+      const yA = (spd) => midY - Math.min(spd / maxSpd, 1.0) * (plotH * 0.44);
+      const yB = (spd) => midY + Math.min(spd / maxSpd, 1.0) * (plotH * 0.44);
+
+      // Subtle labels left
+      ctx.font = "700 8px -apple-system, Inter, sans-serif";
+      ctx.fillStyle = COL_A;
+      ctx.fillText(teamName(0).slice(0, 7).toUpperCase(), 4, midY - 14);
+      ctx.fillStyle = "rgba(148,163,184,0.55)";
+      ctx.fillText("SPEED", 4, midY - 4);
+      ctx.fillStyle = COL_B;
+      ctx.fillText(teamName(1).slice(0, 7).toUpperCase(), 4, midY + 14);
+      ctx.fillStyle = "rgba(148,163,184,0.55)";
+      ctx.fillText("SPEED", 4, midY + 24);
+
+      // Horizontal baseline
+      ctx.strokeStyle = "rgba(148,163,184,0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, midY);
+      ctx.lineTo(padL + plotW, midY);
+      ctx.stroke();
+
+      // Possession sequence emerald highlights along center axis
+      for (const seq of (telemetry.sequences || [])) {
+        const x1 = xOf(seq.start_s);
+        const x2 = xOf(Math.min(seq.end_s, curT));
+        if (x2 > x1) {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.45)";
+          ctx.fillRect(x1, midY - 2.5, x2 - x1, 5);
+        }
+        if (seq.start_s <= curT) {
+          ctx.font = "800 8px -apple-system, Inter, sans-serif";
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(`P${seq.seq_num}`, x1 + 2, midY - 5);
+        }
+      }
+
+      // Draw Team A (up) and Team B (down) wave — full dimmed preview, then bright up to playhead
+      const drawWave = (team, endIdx, alphaFill, strokeCol) => {
+        if (endIdx < 1) return;
+        ctx.beginPath();
+        ctx.moveTo(xOf(frames[0].t), midY);
+        for (let i = 0; i <= endIdx; i++) {
+          const spd = team === 0 ? frames[i].f0 : frames[i].f1;
+          ctx.lineTo(xOf(frames[i].t), team === 0 ? yA(spd) : yB(spd));
+        }
+        ctx.lineTo(xOf(frames[endIdx].t), midY);
+        ctx.closePath();
+        ctx.fillStyle = alphaFill;
+        ctx.fill();
+
+        if (strokeCol) {
+          ctx.beginPath();
+          for (let i = 0; i <= endIdx; i++) {
+            const spd = team === 0 ? frames[i].f0 : frames[i].f1;
+            const px = xOf(frames[i].t), py = team === 0 ? yA(spd) : yB(spd);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      };
+
+      // Dimmed full-match backdrop
+      drawWave(0, frames.length - 1, "rgba(99, 130, 246, 0.14)", null);
+      drawWave(1, frames.length - 1, "rgba(255, 115, 68, 0.14)", null);
+
+      // Active elapsed wave
+      drawWave(0, fIdx, "rgba(99, 130, 246, 0.34)", COL_A);
+      drawWave(1, fIdx, "rgba(255, 115, 68, 0.34)", COL_B);
+
+      // Touch dots along top (Team A) and bottom (Team B)
+      for (const ev of (telemetry.touches || [])) {
+        const ex = xOf(ev.t);
+        const ey = ev.team === 0 ? padT - 4 : h - padB + 4;
+        const past = ev.t <= curT;
+        ctx.beginPath();
+        ctx.arc(ex, ey, ev.action === "SHOT" ? 4.2 : 3.1, 0, Math.PI * 2);
+        const baseCol = ev.action === "SHOT" ? COL_F : (ev.team === 0 ? COL_A : COL_B);
+        ctx.fillStyle = past ? baseCol : "rgba(148,163,184,0.22)";
+        ctx.fill();
+        if (past) {
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+
+      // Time ticks bottom
+      ctx.font = "600 8.5px ui-monospace, monospace";
+      ctx.fillStyle = "rgba(148,163,184,0.65)";
+      const step = tMax <= 25 ? 5 : 10;
+      for (let ts = 0; ts <= Math.ceil(tMax); ts += step) {
+        const tx = xOf(Math.min(ts, tMax));
+        ctx.fillText(`${ts}s`, tx - 6, h - 4);
+      }
+
+      // Crisp white vertical playhead + dual speed pills
+      const px = xOf(curT);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(px, padT - 6);
+      ctx.lineTo(px, h - padB + 6);
+      ctx.stroke();
+
+      const curA = frames[fIdx].f0 || 0;
+      const curB = frames[fIdx].f1 || 0;
+      const drawPill = (label, yPos, bg) => {
+        const bx = Math.min(px + 5, w - 34);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(bx, yPos - 7, 30, 14, 7);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 8.5px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(label, bx + 15, yPos + 3);
+        ctx.textAlign = "left";
+      };
+      drawPill(curA.toFixed(1), Math.max(padT + 8, midY - 14), COL_A);
+      drawPill(curB.toFixed(1), Math.min(h - padB - 8, midY + 14), COL_B);
+    }
+
+    // ── Canvas 2: ACTION DNA (6-Axis Spider Radar) ──
+    function drawActionDNA() {
+      const { ctx, w, h } = sizeCanvas(radarCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const dna = telemetry.summary.action_dna;
+      if (!dna || !dna.axes) return;
+      const axes = dna.axes;
+      const n = axes.length;
+      const cx = w * 0.5;
+      const cy = h * 0.45;
+      const R = Math.min(w, h) * 0.28;
+
+      // Concentric web rings
+      for (let ring = 1; ring <= 4; ring++) {
+        const rr = (R * ring) / 4;
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          const x = cx + Math.cos(ang) * rr;
+          const y = cy + Math.sin(ang) * rr;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Axis spokes + labels
+      ctx.font = "700 8px -apple-system, Inter, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.textAlign = "center";
+      for (let i = 0; i < n; i++) {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        const x = cx + Math.cos(ang) * R;
+        const y = cy + Math.sin(ang) * R;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = "rgba(148,163,184,0.14)";
+        ctx.stroke();
+
+        const lx = cx + Math.cos(ang) * (R + 17);
+        const ly = cy + Math.sin(ang) * (R + 14) + 3;
+        ctx.fillText(axes[i], lx, ly);
+      }
+
+      const drawPoly = (vals, fill, stroke) => {
+        ctx.beginPath();
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const v = Math.max(12, Math.min(100, vals[i] || 12)) / 100;
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          const x = cx + Math.cos(ang) * R * v;
+          const y = cy + Math.sin(ang) * R * v;
+          pts.push([x, y]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        for (const [x, y] of pts) {
+          ctx.beginPath();
+          ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = stroke;
+          ctx.fill();
+        }
+      };
+
+      drawPoly(dna.team_a, "rgba(99, 130, 246, 0.28)", COL_A);
+      drawPoly(dna.team_b, "rgba(255, 115, 68, 0.28)", COL_B);
+
+      // Legend bottom
+      const legY = h - 6;
+      ctx.font = "700 8.5px -apple-system, Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillStyle = COL_A;
+      ctx.beginPath(); ctx.arc(cx - 64, legY - 3, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(teamName(0).toUpperCase(), cx - 56, legY);
+
+      ctx.fillStyle = COL_B;
+      ctx.beginPath(); ctx.arc(cx + 12, legY - 3, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(teamName(1).toUpperCase(), cx + 20, legY);
+    }
+
+    // ── Canvas 3: 2.5D PERSPECTIVE PITCH HEATMAP (Padel Vision Court Heatmap) ──
+    function drawPitchHeatmap(fIdx) {
+      const { ctx, w, h } = sizeCanvas(pitchCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const L = telemetry.summary.pitch.length_m || 36.0;
+      const W = telemetry.summary.pitch.width_m || 20.0;
+
+      // Map pitch (x in 0..L, y in 0..W) to vertical perspective court
+      // Let pitch length run vertically (top = far goal x=L, bottom = near goal x=0) so it looks like a 3D broadcast court!
+      function proj(x, y) {
+        const u = Math.max(0, Math.min(1, y / W));     // left-to-right across width
+        const v = Math.max(0, Math.min(1, 1 - x / L)); // 0=top (far), 1=bottom (near)
+        if (!is3DPitch) {
+          const padX = 18, padY = 12;
+          return [padX + u * (w - padX * 2), padY + v * (h - padY * 2), 1.0];
+        }
+        // True 2.5D trapezoid perspective projection
+        const topW = w * 0.56;
+        const botW = w * 0.92;
+        const topY = 14;
+        const botY = h - 12;
+        // Perspective depth foreshortening
+        const vp = Math.pow(v, 1.18);
+        const spanW = topW + (botW - topW) * vp;
+        const sx = (w - spanW) * 0.5 + u * spanW;
+        const sy = topY + vp * (botY - topY);
+        const scale = 0.68 + 0.48 * vp;
+        return [sx, sy, scale];
+      }
+
+      // Draw pitch surface polygon
+      const cTL = proj(L, 0), cTR = proj(L, W), cBR = proj(0, W), cBL = proj(0, 0);
+      const grad = ctx.createLinearGradient(0, cTL[1], 0, cBL[1]);
+      grad.addColorStop(0, "#0b203f");
+      grad.addColorStop(0.5, "#0d294f");
+      grad.addColorStop(1, "#0a1d3a");
+
+      ctx.beginPath();
+      ctx.moveTo(cTL[0], cTL[1]);
+      ctx.lineTo(cTR[0], cTR[1]);
+      ctx.lineTo(cBR[0], cBR[1]);
+      ctx.lineTo(cBL[0], cBL[1]);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Subtle glowing turf stripes
+      for (let i = 0; i < 6; i += 2) {
+        const x1 = (L * i) / 6, x2 = (L * (i + 1)) / 6;
+        const p1 = proj(x2, 0), p2 = proj(x2, W), p3 = proj(x1, W), p4 = proj(x1, 0);
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+        ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.045)";
+        ctx.fill();
+      }
+
+      // Helper for projected line segments
+      const line3d = (x1, y1, x2, y2, color = "rgba(226, 232, 240, 0.55)", lw = 1.3) => {
+        const a = proj(x1, y1), b = proj(x2, y2);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      };
+
+      // Outer touchlines & goal lines
+      line3d(L, 0, L, W, "rgba(255,255,255,0.8)", 1.8);
+      line3d(0, 0, 0, W, "rgba(255,255,255,0.8)", 1.8);
+      line3d(L, 0, 0, 0, "rgba(255,255,255,0.8)", 1.8);
+      line3d(L, W, 0, W, "rgba(255,255,255,0.8)", 1.8);
+
+      // Halfway line
+      line3d(L / 2, 0, L / 2, W, "rgba(255,255,255,0.55)", 1.3);
+
+      // Center circle (polygon approximation in pitch space)
+      ctx.beginPath();
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        const pt = proj(L / 2 + Math.cos(a) * 3.5, W / 2 + Math.sin(a) * 3.5);
+        if (i === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Penalty boxes (near & far)
+      const boxD = 6.0, boxHalf = 5.5;
+      // Near box (x=0..boxD)
+      line3d(0, W / 2 - boxHalf, boxD, W / 2 - boxHalf);
+      line3d(boxD, W / 2 - boxHalf, boxD, W / 2 + boxHalf);
+      line3d(boxD, W / 2 + boxHalf, 0, W / 2 + boxHalf);
+      // Far box (x=L-boxD..L)
+      line3d(L, W / 2 - boxHalf, L - boxD, W / 2 - boxHalf);
+      line3d(L - boxD, W / 2 - boxHalf, L - boxD, W / 2 + boxHalf);
+      line3d(L - boxD, W / 2 + boxHalf, L, W / 2 + boxHalf);
+
+      // Goal mouths (bright cyan/emerald accents)
+      line3d(0, W / 2 - 2.0, 0, W / 2 + 2.0, "#34d399", 3.2);
+      line3d(L, W / 2 - 2.0, L, W / 2 + 2.0, "#34d399", 3.2);
+
+      // ── Glowing Heatmap Blooms (accumulated up to current frame) ──
+      const frames = telemetry.frames;
+      const step = Math.max(1, Math.floor(fIdx / 120));
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i <= fIdx; i += step) {
+        const fr = frames[i];
+        for (const p of fr.p) {
+          const [tid, _code, tm, px, py] = p;
+          const isF = tid === focusTrackId;
+          const [sx, sy, sc] = proj(px, py);
+          const rad = (isF ? 18 : 13) * sc;
+          const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
+          if (isF) {
+            rg.addColorStop(0, "rgba(251, 191, 36, 0.12)");
+            rg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          } else if (tm === 0) {
+            rg.addColorStop(0, "rgba(99, 130, 246, 0.08)");
+            rg.addColorStop(1, "rgba(99, 130, 246, 0)");
+          } else {
+            rg.addColorStop(0, "rgba(255, 115, 68, 0.08)");
+            rg.addColorStop(1, "rgba(255, 115, 68, 0)");
+          }
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // ── Ball Trajectory Trail (last 35 frames) ──
+      const trailStart = Math.max(0, fIdx - 35);
+      let prevPt = null;
+      for (let i = trailStart; i <= fIdx; i++) {
+        const b = frames[i].b;
+        if (!b) { prevPt = null; continue; }
+        const pt = proj(b[0], b[1]);
+        if (prevPt) {
+          const frac = (i - trailStart) / Math.max(1, fIdx - trailStart);
+          ctx.beginPath();
+          ctx.moveTo(prevPt[0], prevPt[1]);
+          ctx.lineTo(pt[0], pt[1]);
+          ctx.strokeStyle = `rgba(253, 224, 71, ${0.15 + 0.7 * frac})`;
+          ctx.lineWidth = 1.2 + frac * 1.4;
+          ctx.stroke();
+        }
+        prevPt = pt;
+      }
+
+      // ── Current Frame Players ──
+      pitchDotPositions = [];
+      const curFr = frames[fIdx];
+      // Sort far-to-near so nearer players draw cleanly on top
+      const sortedPlayers = [...curFr.p].sort((a, b) => b[3] - a[3]);
+      for (const p of sortedPlayers) {
+        const [tid, code, tm, px, py] = p;
+        const isF = tid === focusTrackId;
+        const [sx, sy, sc] = proj(px, py);
+        const col = teamColor(tm, isF);
+        const r = (isF ? 11.5 : 9.2) * Math.min(1.12, Math.max(0.78, sc));
+
+        // Glowing outer halo
+        const halo = ctx.createRadialGradient(sx, sy, r * 0.4, sx, sy, r * 2.1);
+        halo.addColorStop(0, isF ? "rgba(251,191,36,0.55)" : (tm === 0 ? "rgba(99,130,246,0.45)" : "rgba(255,115,68,0.45)"));
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main circle
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.lineWidth = isF ? 2.2 : 1.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        // Code label
+        ctx.font = `900 ${Math.round(8.5 * Math.min(1.1, Math.max(0.82, sc)))}px -apple-system, Inter, sans-serif`;
+        ctx.fillStyle = isF ? "#090d16" : "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(code, sx, sy + 0.5);
+
+        pitchDotPositions.push({ id: tid, x: sx, y: sy, r: r + 4 });
+      }
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left";
+
+      // ── Current Ball Marker + Speed Callout ──
+      if (curFr.b) {
+        const [bx, by] = proj(curFr.b[0], curFr.b[1]);
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#fde047";
+        ctx.fill();
+        ctx.strokeStyle = "#090d16";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (curFr.bs > 3.0) {
+          const lbl = `${curFr.bs.toFixed(0)} km/h`;
+          ctx.fillStyle = "rgba(9, 13, 24, 0.85)";
+          ctx.beginPath();
+          ctx.roundRect(bx + 7, by - 9, 44, 15, 4);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(253, 224, 71, 0.6)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.font = "800 8.5px ui-monospace, monospace";
+          ctx.fillStyle = "#fef08a";
+          ctx.fillText(lbl, bx + 11, by + 1.5);
+        }
+      }
+    }
+
+    // ── Sync Every Widget to Current Frame Index ──
+    function updateFrameUI(fIdx) {
+      if (!telemetry || !telemetry.frames.length) return;
+      currentFrameIdx = fIdx;
+      const fr = telemetry.frames[fIdx];
+      const tMax = telemetry.frames[telemetry.frames.length - 1].t;
+
+      brandClock.textContent = fmtClock(fr.t);
+      timeReadout.textContent = `${fmtClock(fr.t)} / ${fmtClock(tMax)}`;
+      scrubber.value = fr.t;
+
+      // 1) Active Possession Sequence Card
+      const seqs = telemetry.sequences || [];
+      let curSeq = seqs.find(s => s.seq_num === fr.seq) || seqs.find(s => fr.t >= s.start_s && fr.t <= s.end_s) || seqs[0];
+      if (curSeq) {
+        const elapsed = Math.max(0, fr.t - curSeq.start_s);
+        const tmName = `${teamName(curSeq.team).toUpperCase()} IN PLAY`;
+        document.getElementById("seqNum").textContent = String(curSeq.seq_num).padStart(2, "0");
+        document.getElementById("seqStatus").textContent = tmName;
+        const passUpTo = curSeq.events.filter(e => e.t <= fr.t && e.action === "PASS").length;
+        const tchUpTo = curSeq.events.filter(e => e.t <= fr.t).length;
+        document.getElementById("seqMeta").textContent = `${fmtClock(elapsed)} · ${passUpTo} PASS${passUpTo === 1 ? "" : "ES"} · ${tchUpTo} TOUCH${tchUpTo === 1 ? "" : "ES"}`;
+
+        const dotsEl = document.getElementById("seqDots");
+        dotsEl.innerHTML = "";
+        for (const ev of curSeq.events) {
+          const dot = document.createElement("span");
+          dot.className = "poss-dot";
+          const past = ev.t <= fr.t;
+          const c = ev.action === "SHOT" ? COL_F : (ev.team === 0 ? COL_A : COL_B);
+          dot.style.background = past ? c : "rgba(255,255,255,0.22)";
+          dot.style.boxShadow = past ? `0 0 6px ${c}` : "none";
+          dot.title = `${ev.code} · ${ev.action} @ ${fmtClock(ev.t)}`;
+          dot.addEventListener("click", () => { video.currentTime = Math.max(0, ev.t - 0.5); });
+          dotsEl.appendChild(dot);
+        }
+      }
+
+      // 2) Live 2×2 Player Cards (Radial Speedometer Arc + Cumulative Distance)
+      const framePlayers = new Map();
+      for (const p of fr.p) framePlayers.set(p[0], p);
+
+      const touchesSoFar = new Map();
+      for (const ev of (telemetry.touches || [])) {
+        if (ev.t <= fr.t) touchesSoFar.set(ev.id, (touchesSoFar.get(ev.id) || 0) + 1);
+      }
+
+      for (const tid of cardPlayerIds) {
+        const row = framePlayers.get(tid);
+        const spd = row ? row[5] : 0.0;
+        const cumDist = row ? row[6] : null;
+        const spdEl = document.getElementById(`spd-${tid}`);
+        const dstEl = document.getElementById(`dst-${tid}`);
+        const tchEl = document.getElementById(`tch-${tid}`);
+        const arcEl = document.getElementById(`arc-${tid}`);
+        if (spdEl) spdEl.textContent = spd.toFixed(1);
+        if (dstEl && cumDist !== null) dstEl.textContent = `${Math.round(cumDist)}m`;
+        if (tchEl) tchEl.textContent = `${touchesSoFar.get(tid) || 0} TCH`;
+        if (arcEl) {
+          const pct = Math.max(0, Math.min(1, spd / 24.0));
+          arcEl.setAttribute("stroke-dashoffset", (116 * (1 - pct)).toFixed(1));
+        }
+      }
+
+      // 3) Live Head-to-Head Bars (Cumulative up to current timestamp)
+      let distA = 0, distB = 0, topA = 0, topB = 0;
+      // Use latest cumulative dist per player seen up to fIdx
+      const latestDist = new Map();
+      const maxSpdMap = new Map();
+      for (let i = 0; i <= fIdx; i++) {
+        for (const p of telemetry.frames[i].p) {
+          latestDist.set(p[0], [p[2], p[6]]);
+          const pMeta = playerMap.get(p[0]);
+          if (pMeta && pMeta.frames_seen >= 25 && p[5] <= 26.0) {
+            const prevMax = maxSpdMap.get(p[0]) || [p[2], 0];
+            if (p[5] > prevMax[1]) maxSpdMap.set(p[0], [p[2], p[5]]);
+          }
+        }
+      }
+      for (const [tm, d] of latestDist.values()) {
+        if (tm === 0) distA += d; else distB += d;
+      }
+      for (const [tm, sp] of maxSpdMap.values()) {
+        if (tm === 0) topA = Math.max(topA, sp); else topB = Math.max(topB, sp);
+      }
+      let tchA = 0, tchB = 0;
+      for (const ev of (telemetry.touches || [])) {
+        if (ev.t <= fr.t) {
+          if (ev.team === 0) tchA++; else tchB++;
+        }
+      }
+      let pA = 0, pB = 0;
+      for (let i = 0; i <= fIdx; i++) {
+        if (telemetry.frames[i].pt === 0) pA++;
+        else if (telemetry.frames[i].pt === 1) pB++;
+      }
+      const pTot = Math.max(1, pA + pB);
+      const pctA = Math.round((100 * pA) / pTot);
+      const pctB = 100 - pctA;
+
+      const setSplit = (idA, idB, barA, barB, vA, vB, txtA, txtB) => {
+        document.getElementById(idA).textContent = txtA;
+        document.getElementById(idB).textContent = txtB;
+        const sum = Math.max(0.01, vA + vB);
+        document.getElementById(barA).style.width = `${(100 * vA / sum).toFixed(1)}%`;
+        document.getElementById(barB).style.width = `${(100 * vB / sum).toFixed(1)}%`;
+      };
+      setSplit("h2hDistA", "h2hDistB", "barDistA", "barDistB", distA, distB, `${Math.round(distA)}m`, `${Math.round(distB)}m`);
+      setSplit("h2hSpdA", "h2hSpdB", "barSpdA", "barSpdB", topA, topB, topA.toFixed(1), topB.toFixed(1));
+      setSplit("h2hTchA", "h2hTchB", "barTchA", "barTchB", tchA, tchB, `${tchA}`, `${tchB}`);
+      setSplit("h2hPossA", "h2hPossB", "barPossA", "barPossB", pctA, pctB, `${pctA}%`, `${pctB}%`);
+
+      // 4) Redraw Canvases
+      drawMatchFlow(fIdx);
+      drawPitchHeatmap(fIdx);
+      if (video === clock) replayDots = drawReplay(replay, telemetry, fIdx, focusTrackId);
+    }
+
+    // ── Event Listeners & Playback Loop ──
+    function tick() {
+      if (telemetry && !video.paused && !video.ended) {
+        const idx = findFrameIdx(video.currentTime);
+        if (idx !== currentFrameIdx) updateFrameUI(idx);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    });
+
+    for (const player of [media, clock]) {
+      player.addEventListener("play", () => {
+        playBtn.textContent = "❚❚";
+        liveBadge.classList.remove("paused");
+        liveText.textContent = player === clock ? "REPLAY" : "LIVE";
+      });
+      player.addEventListener("pause", () => {
+        playBtn.textContent = "▶";
+        liveBadge.classList.add("paused");
+        liveText.textContent = "PAUSED";
+      });
+      player.addEventListener("seeked", () => {
+        if (telemetry) updateFrameUI(findFrameIdx(video.currentTime));
+      });
+    }
+
+    scrubber.addEventListener("input", () => {
+      video.currentTime = parseFloat(scrubber.value);
+      if (telemetry) updateFrameUI(findFrameIdx(video.currentTime));
+    });
+
+    // Click to scrub on Match Flow canvas
+    flowCanvas.addEventListener("click", (e) => {
+      if (!telemetry) return;
+      const rect = flowCanvas.getBoundingClientRect();
+      const padL = 42, padR = 38;
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR)));
+      const tMax = telemetry.frames[telemetry.frames.length - 1].t;
+      video.currentTime = frac * tMax;
+      updateFrameUI(findFrameIdx(video.currentTime));
+    });
+
+    // Both pitches share the same focus selection.
+    function selectPlayer(e) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      for (const dot of e.currentTarget === replay ? replayDots : pitchDotPositions) {
+        if (Math.hypot(x - dot.x, y - dot.y) <= dot.r) {
+          setFocusPlayer(dot.id);
+          return;
+        }
+      }
+    }
+    pitchCanvas.addEventListener("click", selectPlayer);
+    replay.addEventListener("click", selectPlayer);
+
+    // 3D / 2D Pitch toggle
+    document.getElementById("viewToggleBtn").addEventListener("click", (e) => {
+      is3DPitch = !is3DPitch;
+      e.target.textContent = is3DPitch ? "3D VIEW" : "2D VIEW";
+      if (telemetry) drawPitchHeatmap(currentFrameIdx);
+    });
+
+    // Video Source Switcher
+    function setSource(src, activeId) {
+      const wasPlaying = !video.paused;
+      const curT = video.currentTime;
+      video.src = src;
+      video.load();
+      video.addEventListener("loadedmetadata", () => {
+        if (activeId !== "srcHighlight" && curT < video.duration) video.currentTime = curT;
+        if (wasPlaying) video.play().catch(() => {});
+      }, { once: true });
+      for (const id of ["srcAnnotated", "srcRaw", "srcHighlight"]) {
+        document.getElementById(id).classList.toggle("active", id === activeId);
+      }
+    }
+    document.getElementById("srcAnnotated").addEventListener("click", () => setSource(`${BASE}/annotated_match.mp4`, "srcAnnotated"));
+    document.getElementById("srcRaw").addEventListener("click", () => setSource(RAW_VIDEO, "srcRaw"));
+    document.getElementById("srcHighlight").addEventListener("click", () => setSource(`${BASE}/focus_highlights.mp4`, "srcHighlight"));
+
+    // Playback Speed Buttons
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        video.playbackRate = parseFloat(btn.dataset.rate);
+        document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    // Event Filter Pills
+    document.querySelectorAll(".f-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        evFilter = btn.dataset.evfilter;
+        document.querySelectorAll(".f-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderEventFeed();
+      });
+    });
+
+    // Spacebar Play/Pause
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
+        e.preventDefault();
+        playBtn.click();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (telemetry) {
+        drawActionDNA();
+        updateFrameUI(currentFrameIdx);
+      }
+    });
+
+    // ── Whole-Match Professional Summary Pane (Broadcast Stat Sheet) ──
+    function renderMatchSummary() {
+      const s = telemetry?.summary || {};
+      const mi = s.match_info || {};
+      const ms = s.match_summary || {};
+      const tA = ms.team_a || s.head_to_head?.team_a || {};
+      const tB = ms.team_b || s.head_to_head?.team_b || {};
+      const tot = ms.totals || {};
+      const meta = s.meta || {};
+      const pitch = s.pitch || {};
+
+      const nameA = teamName(0);
+      const nameB = teamName(1);
+      document.getElementById("legendTeamA").textContent = nameA.toUpperCase();
+      document.getElementById("legendTeamB").textContent = nameB.toUpperCase();
+      document.getElementById("proCrestA").textContent = nameA.slice(0, 2).toUpperCase();
+      document.getElementById("proCrestB").textContent = nameB.slice(0, 2).toUpperCase();
+      document.getElementById("proNameA").textContent = nameA;
+      document.getElementById("proNameB").textContent = nameB;
+
+      const cntA = (s.players || []).filter(p => p.team === 0).length;
+      const cntB = (s.players || []).filter(p => p.team === 1).length;
+      document.getElementById("proSubA").textContent = `${cntA} Stitched Players · ${Math.round(tA.distance_m || 0)}m · ${(tA.possession_pct ?? 50).toFixed(1)}% Poss`;
+      document.getElementById("proSubB").textContent = `${cntB} Stitched Players · ${Math.round(tB.distance_m || 0)}m · ${(tB.possession_pct ?? 50).toFixed(1)}% Poss`;
+
+      document.getElementById("proMatchTitle").textContent = mi.title || "Indoor 6v6 Match Summary";
+      const durS = ms.duration_s || tot.duration_s || (telemetry.frames.length ? telemetry.frames[telemetry.frames.length - 1].t : 0);
+      const srcHtml = mi.source_url
+        ? `<a class="pro-src-link" href="${mi.source_url}" target="_blank" rel="noopener">YouTube Source ↗</a>`
+        : "";
+      const balIdx = tot.possession_balance_index ?? Math.round(100 - Math.abs((tA.possession_pct ?? 50) - (tB.possession_pct ?? 50)));
+      document.getElementById("proMatchSub").innerHTML = `
+        <span>${mi.venue || "Indoor 6v6 Pitch"}</span>
+        <span>·</span>
+        <span>${pitch.length_m || 36}m × ${pitch.width_m || 20}m</span>
+        <span>·</span>
+        <span>Clip ${fmtClock(durS)}</span>
+        <span class="pro-pill-badge">Balance ${balIdx}/100</span>
+        ${srcHtml}
+      `;
+
+      // 1) Top 6 Whole-Match KPI Cards
+      const kpis = [
+        {
+          label: "MATCH TEMPO",
+          val: `${(tot.avg_match_tempo_kmh ?? 0).toFixed(1)} km/h`,
+          sub: `${nameA} ${(tA.avg_flow_kmh ?? 0).toFixed(1)} · ${nameB} ${(tB.avg_flow_kmh ?? 0).toFixed(1)}`,
+        },
+        {
+          label: "TOTAL DISTANCE",
+          val: `${Math.round(tot.total_distance_m ?? ((tA.distance_m || 0) + (tB.distance_m || 0)))} m`,
+          sub: `${Math.round(tot.distance_per_min_m ?? 0)} m/min combined`,
+        },
+        {
+          label: "PEAK PLAYER SPEED",
+          val: `${(tot.peak_player_speed_kmh ?? Math.max(tA.top_kmh || 0, tB.top_kmh || 0)).toFixed(1)} km/h`,
+          sub: `${Math.round(tot.total_sprints ?? ((tA.sprints || 0) + (tB.sprints || 0)))} high-speed sprints`,
+        },
+        {
+          label: "PEAK BALL SPEED",
+          val: `${(tot.peak_ball_speed_kmh ?? Math.max(tA.peak_ball_kmh || 0, tB.peak_ball_kmh || 0)).toFixed(1)} km/h`,
+          sub: `${tot.total_shots ?? Math.round((tA.shots || 0) + (tB.shots || 0))} shots (${tot.total_shots_on_target ?? 0} on target)`,
+        },
+        {
+          label: "PASS ACCURACY",
+          val: `${(tot.overall_pass_accuracy_pct ?? 0).toFixed(1)}%`,
+          sub: `${tot.total_passes_completed ?? 0}/${tot.total_passes_attempted ?? 0} passes · ${(tot.passes_per_min ?? 0).toFixed(1)}/min`,
+        },
+        {
+          label: "POSSESSION CHAINS",
+          val: `${tot.possession_sequences ?? (telemetry.sequences || []).length}`,
+          sub: `Avg ${(tot.avg_sequence_duration_s ?? 0).toFixed(1)}s · ${(tot.touches_per_min ?? 0).toFixed(1)} touches/min`,
+        },
+      ];
+      document.getElementById("proKpiStrip").innerHTML = kpis.map(k => `
+        <div class="pro-kpi-card">
+          <div class="pro-kpi-label">${k.label}</div>
+          <div class="pro-kpi-val">${k.val}</div>
+          <div class="pro-kpi-sub">${k.sub}</div>
+        </div>
+      `).join("");
+
+      // 2) Helper to render broadcast split-bar stat rows
+      const buildStatRows = (rows) => rows.map(r => {
+        const vA = Number(r.vA || 0);
+        const vB = Number(r.vB || 0);
+        const sum = vA + vB;
+        const pctA = sum > 0 ? (100 * vA / sum) : 50;
+        const pctB = 100 - pctA;
+        const leadA = r.lowerIsBetter ? (vA < vB) : (vA > vB);
+        const leadB = r.lowerIsBetter ? (vB < vA) : (vB > vA);
+        return `
+          <div class="pro-stat-row">
+            <div class="pro-stat-top">
+              <div class="pro-val-a${leadA ? " lead" : ""}">${r.txtA}${r.subA ? `<span class="pro-val-sub">${r.subA}</span>` : ""}</div>
+              <div class="pro-stat-name">${r.label}</div>
+              <div class="pro-val-b${leadB ? " lead" : ""}">${r.subB ? `<span class="pro-val-sub" style="margin-left:0;margin-right:4px;">${r.subB}</span>` : ""}${r.txtB}</div>
+            </div>
+            <div class="pro-bar-track">
+              <div class="pro-bar-a" style="width:${pctA.toFixed(1)}%"></div>
+              <div class="pro-bar-b" style="width:${pctB.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const attackRows = [
+        {
+          label: "Possession",
+          vA: tA.possession_pct ?? 50, vB: tB.possession_pct ?? 50,
+          txtA: `${(tA.possession_pct ?? 50).toFixed(1)}%`, txtB: `${(tB.possession_pct ?? 50).toFixed(1)}%`,
+        },
+        {
+          label: "Field Tilt (Final 3rd Share)",
+          vA: tA.field_tilt_pct ?? 50, vB: tB.field_tilt_pct ?? 50,
+          txtA: `${(tA.field_tilt_pct ?? 50).toFixed(1)}%`, txtB: `${(tB.field_tilt_pct ?? 50).toFixed(1)}%`,
+        },
+        {
+          label: "Total Shots",
+          vA: tA.shots || 0, vB: tB.shots || 0,
+          txtA: `${Math.round(tA.shots || 0)}`, txtB: `${Math.round(tB.shots || 0)}`,
+        },
+        {
+          label: "Shots on Target",
+          vA: tA.shots_on_target || 0, vB: tB.shots_on_target || 0,
+          txtA: `${Math.round(tA.shots_on_target || 0)}`, txtB: `${Math.round(tB.shots_on_target || 0)}`,
+        },
+        {
+          label: "Final Third Touches",
+          vA: tA.final_third_touches || 0, vB: tB.final_third_touches || 0,
+          txtA: `${Math.round(tA.final_third_touches || 0)}`, txtB: `${Math.round(tB.final_third_touches || 0)}`,
+        },
+        {
+          label: "Touches in Opp. Box",
+          vA: tA.box_touches || 0, vB: tB.box_touches || 0,
+          txtA: `${Math.round(tA.box_touches || 0)}`, txtB: `${Math.round(tB.box_touches || 0)}`,
+        },
+        {
+          label: "Penalty Box Entries",
+          vA: tA.box_entries || 0, vB: tB.box_entries || 0,
+          txtA: `${Math.round(tA.box_entries || 0)}`, txtB: `${Math.round(tB.box_entries || 0)}`,
+          subA: `${(tA.box_presence || 0).toFixed(1)}s`, subB: `${(tB.box_presence || 0).toFixed(1)}s`,
+        },
+        {
+          label: "Peak Strike Ball Speed",
+          vA: tA.peak_ball_kmh || 0, vB: tB.peak_ball_kmh || 0,
+          txtA: `${(tA.peak_ball_kmh || 0).toFixed(1)} km/h`, txtB: `${(tB.peak_ball_kmh || 0).toFixed(1)} km/h`,
+        },
+      ];
+
+      const physicalRows = [
+        {
+          label: "Passes (Comp / Att)",
+          vA: tA.passes || 0, vB: tB.passes || 0,
+          txtA: `${Math.round(tA.passes || 0)}/${Math.round(tA.passes_attempted || 0)}`,
+          txtB: `${Math.round(tB.passes || 0)}/${Math.round(tB.passes_attempted || 0)}`,
+        },
+        {
+          label: "Pass Accuracy",
+          vA: tA.pass_accuracy_pct || 0, vB: tB.pass_accuracy_pct || 0,
+          txtA: `${(tA.pass_accuracy_pct || 0).toFixed(1)}%`, txtB: `${(tB.pass_accuracy_pct || 0).toFixed(1)}%`,
+        },
+        {
+          label: "Ball Touches",
+          vA: tA.touches || 0, vB: tB.touches || 0,
+          txtA: `${Math.round(tA.touches || 0)}`, txtB: `${Math.round(tB.touches || 0)}`,
+          subA: `${(tA.touches_per_min || 0).toFixed(0)}/m`, subB: `${(tB.touches_per_min || 0).toFixed(0)}/m`,
+        },
+        {
+          label: "Interceptions / Recoveries",
+          vA: tA.interceptions || 0, vB: tB.interceptions || 0,
+          txtA: `${Math.round(tA.interceptions || 0)}`, txtB: `${Math.round(tB.interceptions || 0)}`,
+        },
+        {
+          label: "Turnovers Lost",
+          vA: tA.turnovers_lost || 0, vB: tB.turnovers_lost || 0,
+          txtA: `${Math.round(tA.turnovers_lost || 0)}`, txtB: `${Math.round(tB.turnovers_lost || 0)}`,
+          lowerIsBetter: true,
+        },
+        {
+          label: "Possession Chains (Max Pass)",
+          vA: tA.possession_sequences || 0, vB: tB.possession_sequences || 0,
+          txtA: `${Math.round(tA.possession_sequences || 0)}`, txtB: `${Math.round(tB.possession_sequences || 0)}`,
+          subA: `best ${Math.round(tA.longest_sequence_passes || 0)}p`, subB: `best ${Math.round(tB.longest_sequence_passes || 0)}p`,
+        },
+        {
+          label: "Total Distance Covered",
+          vA: tA.distance_m || 0, vB: tB.distance_m || 0,
+          txtA: `${Math.round(tA.distance_m || 0)} m`, txtB: `${Math.round(tB.distance_m || 0)} m`,
+          subA: `${Math.round(tA.distance_per_min_m || 0)}/m`, subB: `${Math.round(tB.distance_per_min_m || 0)}/m`,
+        },
+        {
+          label: "Top Speed & Sprints",
+          vA: tA.top_kmh || 0, vB: tB.top_kmh || 0,
+          txtA: `${(tA.top_kmh || 0).toFixed(1)} km/h`, txtB: `${(tB.top_kmh || 0).toFixed(1)} km/h`,
+          subA: `${Math.round(tA.sprints || 0)} spr`, subB: `${Math.round(tB.sprints || 0)} spr`,
+        },
+      ];
+
+      document.getElementById("proColAttack").innerHTML = buildStatRows(attackRows);
+      document.getElementById("proColPhysical").innerHTML = buildStatRows(physicalRows);
+
+      // 3) Footer: Pose Foot Split + CV Diagnostics
+      const bFill = meta.ball_filled_rate != null ? Math.round((meta.ball_filled_rate <= 1 ? meta.ball_filled_rate * 100 : meta.ball_filled_rate)) : 0;
+      const bRaw = meta.ball_raw_rate != null ? Math.round((meta.ball_raw_rate <= 1 ? meta.ball_raw_rate * 100 : meta.ball_raw_rate)) : 0;
+      document.getElementById("proFooterStrip").innerHTML = `
+        <div class="pose-split-group">
+          <span style="font-weight:800;color:#cbd5e1;">POSE TOUCH SPLIT:</span>
+          <span class="foot-tag" style="background:rgba(99,130,246,0.18);color:#bfdbfe;">${nameA}: R ${Math.round(tA.right_foot || 0)} · L ${Math.round(tA.left_foot || 0)}${(tA.headers || 0) ? ` · H ${Math.round(tA.headers)}` : ""}</span>
+          <span class="foot-tag" style="background:rgba(255,115,68,0.18);color:#fed7aa;">${nameB}: R ${Math.round(tB.right_foot || 0)} · L ${Math.round(tB.left_foot || 0)}${(tB.headers || 0) ? ` · H ${Math.round(tB.headers)}` : ""}</span>
+        </div>
+        <div style="font-variant-numeric:tabular-nums;">
+          CV Pipeline: <strong style="color:#e2e8f0;">${meta.width || 1920}×${meta.height || 1080} @ ${(meta.eff_fps || 30).toFixed(1)} fps</strong> ·
+          Ball Track <strong style="color:#34d399;">${bFill}%</strong> (raw ${bRaw}%) ·
+          Re-ID <strong style="color:#c4b5fd;">${meta.raw_tracks || 0} → ${meta.stitched_tracks || 0} tracks</strong>
+        </div>
+      `;
+    }
+
+    // ── Top Match Switcher Pills ──
+    function renderMatchSwitcher() {
+      const container = document.getElementById("matchPills");
+      if (!matchesManifest.length) {
+        container.innerHTML = `<span class="topbar-label">6v6 MATCH</span><span class="match-pill active">Current Match</span>`;
+        return;
+      }
+      container.innerHTML = `<span class="topbar-label">6v6 MATCHES (${matchesManifest.length})</span>`;
+      for (const m of matchesManifest) {
+        const btn = document.createElement("button");
+        btn.className = `match-pill${m.id === activeMatchId ? " active" : ""}`;
+        const shortVenue = (m.venue || "").split("·").pop().trim();
+        btn.innerHTML = `<span>${m.title}</span>${shortVenue ? `<span class="mp-venue">${shortVenue}</span>` : ""}`;
+        btn.addEventListener("click", () => {
+          if (m.id !== activeMatchId) loadMatch(m);
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    // ── Cross-Match Comparison Pane ──
+    function renderCrossMatchComparison() {
+      const sec = document.getElementById("compareMatchesSection");
+      if (!matchesManifest || matchesManifest.length < 2) {
+        sec.style.display = "none";
+        return;
+      }
+      sec.style.display = "block";
+      document.getElementById("compareCountChip").textContent = `${matchesManifest.length} PUBLIC 6v6 MATCHES`;
+
+      const tbody = document.getElementById("compareTableBody");
+      tbody.innerHTML = "";
+      for (const m of matchesManifest) {
+        const tot = m.totals || {};
+        const tA = m.team_a || {};
+        const tB = m.team_b || {};
+        const meta = m.meta || {};
+        const possA = Number(tA.possession_pct ?? 50);
+        const possB = Number(tB.possession_pct ?? (100 - possA));
+        const bFill = Math.round(((meta.ball_filled_rate ?? 0) <= 1 ? (meta.ball_filled_rate ?? 0) * 100 : (meta.ball_filled_rate ?? 0)));
+
+        const tr = document.createElement("tr");
+        if (m.id === activeMatchId) tr.className = "active-match-row";
+        tr.innerHTML = `
+          <td>
+            <div class="cmp-match-cell">
+              ${m.preview_url ? `<img class="cmp-thumb" src="${m.preview_url}" alt="${m.title}" />` : ""}
+              <div>
+                <div style="font-weight:800;color:#f8fafc;">${m.title}</div>
+                <div style="font-size:10px;color:var(--muted);">${m.venue || ""} · ${m.team_a_name || "Team A"} vs ${m.team_b_name || "Team B"}</div>
+              </div>
+            </div>
+          </td>
+          <td>${(m.duration_s || tot.duration_s || 0).toFixed(1)}s</td>
+          <td>
+            <div style="font-size:10.5px;font-weight:700;">
+              <span style="color:#93c5fd;">${possA.toFixed(0)}%</span> / <span style="color:#fdba74;">${possB.toFixed(0)}%</span>
+            </div>
+            <div class="cmp-mini-bar">
+              <div style="width:${possA.toFixed(1)}%;background:var(--team-a);"></div>
+              <div style="width:${possB.toFixed(1)}%;background:var(--team-b);"></div>
+            </div>
+          </td>
+          <td style="font-weight:800;">${(tot.avg_match_tempo_kmh ?? 0).toFixed(1)} km/h</td>
+          <td>${Math.round(tot.distance_per_min_m ?? 0)} m/m</td>
+          <td>${(tot.touches_per_min ?? 0).toFixed(1)}/m</td>
+          <td>${(tot.passes_per_min ?? 0).toFixed(1)}/m</td>
+          <td style="font-weight:700;color:#a7f3d0;">${(tot.overall_pass_accuracy_pct ?? 0).toFixed(1)}%</td>
+          <td>${tot.total_shots ?? 0} <span style="color:var(--muted);">(${tot.total_shots_on_target ?? 0})</span></td>
+          <td>${(tot.peak_player_speed_kmh ?? 0).toFixed(1)} / <span style="color:#fde68a;">${(tot.peak_ball_speed_kmh ?? 0).toFixed(0)}</span></td>
+          <td>
+            <span style="color:#34d399;font-weight:700;">Ball ${bFill}%</span>
+            <div style="font-size:10px;color:var(--muted);">Re-ID ${meta.raw_tracks || 0}→${meta.stitched_tracks || 0}</div>
+          </td>
+        `;
+        tr.addEventListener("click", () => {
+          loadMatch(m);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        tbody.appendChild(tr);
+      }
+
+      // Visual mini-bar comparison cards across all matches
+      const palette = ["#6382f6", "#a855f7", "#10b981", "#f97316", "#ec4899"];
+      const metrics = [
+        { title: "MATCH TEMPO (KM/H)", unit: " km/h", get: m => m.totals?.avg_match_tempo_kmh ?? 0, fmt: v => v.toFixed(1) },
+        { title: "WORK RATE (DISTANCE / MIN)", unit: " m/m", get: m => m.totals?.distance_per_min_m ?? 0, fmt: v => Math.round(v) },
+        { title: "BALL ACTIVITY (TOUCHES / MIN)", unit: "/m", get: m => m.totals?.touches_per_min ?? 0, fmt: v => v.toFixed(1) },
+        { title: "PASS ACCURACY (%)", unit: "%", get: m => m.totals?.overall_pass_accuracy_pct ?? 0, fmt: v => v.toFixed(1), maxFixed: 100 },
+        { title: "CV BALL TRACKING COVERAGE (%)", unit: "%", get: m => {
+            const r = m.meta?.ball_filled_rate ?? 0;
+            return r <= 1 ? r * 100 : r;
+          }, fmt: v => Math.round(v), maxFixed: 100 },
+      ];
+      const grid = document.getElementById("compareBarsGrid");
+      grid.innerHTML = metrics.map(met => {
+        const vals = matchesManifest.map(met.get);
+        const maxVal = met.maxFixed || Math.max(...vals, 1);
+        const rowsHtml = matchesManifest.map((m, idx) => {
+          const v = vals[idx];
+          const pct = Math.max(4, Math.min(100, (100 * v) / maxVal));
+          const shortTitle = m.title.replace("North Van Dome — ", "NV ").replace("Small Pitch FC — ", "SP ");
+          const col = palette[idx % palette.length];
+          return `
+            <div class="cmp-bar-row">
+              <span style="color:${m.id === activeMatchId ? "#fff" : "#94a3b8"};font-weight:${m.id === activeMatchId ? "800" : "600"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${m.title}">${shortTitle}</span>
+              <div class="cmp-bar-bg"><div class="cmp-bar-fill" style="width:${pct.toFixed(1)}%;background:${col};"></div></div>
+              <span style="text-align:right;font-weight:700;color:#e2e8f0;">${met.fmt(v)}${met.unit}</span>
+            </div>
+          `;
+        }).join("");
+        return `<div class="cmp-metric-card"><div class="cmp-metric-head">${met.title}</div>${rowsHtml}</div>`;
+      }).join("");
+    }
+
+    // ── Load a Specific Match into the Live Broadcast Dashboard ──
+    async function loadMatch(entry) {
+      BASE = entry.base_url || "/output/northvan_demo";
+      RAW_VIDEO = entry.raw_video || entry.raw_video_url || "/data/clip_U7_live.mp4";
+      activeMatchId = entry.id || "default";
+
+      const url = new URL(window.location.href);
+      if (entry.id) {
+        url.searchParams.set("match", entry.id);
+        window.history.replaceState({}, "", url.toString());
+      }
+
+      const res = await fetch(`${BASE}/telemetry.json?v=${Date.now()}`);
+      if (!res.ok) throw new Error("Could not load telemetry for " + entry.id);
+      const next = await res.json();
+      if (activeMatchId !== entry.id) return;
+      telemetry = next;
+
+      playerMap.clear();
+      for (const p of telemetry.summary.players) playerMap.set(p.track_id, p);
+
+      focusTrackId = telemetry.summary.focus_track_id ?? (telemetry.summary.players[0]?.track_id ?? null);
+      const fp = playerMap.get(focusTrackId);
+      document.getElementById("focusHudBadge").textContent = fp
+        ? `★ Focus: ${fp.code} (${teamName(fp.team)})`
+        : "★ Focus: —";
+
+      const meta = telemetry.summary.meta || {};
+      if (meta.raw_tracks && meta.stitched_tracks) {
+        const bRate = meta.ball_filled_rate ? (meta.ball_filled_rate <= 1 ? Math.round(meta.ball_filled_rate * 100) : Math.round(meta.ball_filled_rate)) : 0;
+        document.getElementById("reidChip").textContent = `RE-ID: ${meta.raw_tracks} → ${meta.stitched_tracks} TRACKS`;
+        document.getElementById("metaHudBadge").textContent = `Ball coverage ${bRate}% · Detected ${Math.round(100 * meta.ball_raw_rate)}%`;
+      }
+
+      const maxT = telemetry.frames.length ? telemetry.frames[telemetry.frames.length - 1].t : 20;
+      scrubber.max = maxT;
+      currentFrameIdx = 0;
+
+      // Reset source buttons to Annotated AI Vision
+      for (const id of ["srcAnnotated", "srcRaw", "srcHighlight"]) {
+        document.getElementById(id).classList.toggle("active", id === "srcAnnotated");
+      }
+
+      renderMatchSwitcher();
+      renderMatchSummary();
+      renderCrossMatchComparison();
+      renderPlayerCardSkeletons();
+      renderRosterTable();
+      renderEventFeed();
+      drawActionDNA();
+
+      if (video === clock) {
+        document.getElementById("sourceLink").href = entry.source_url;
+        clock.duration = entry.duration_s;
+        clock.currentTime = Math.min(5.2, clock.duration * 0.28);
+        clock.play();
+      } else {
+        video.src = `${BASE}/annotated_match.mp4?v=${Date.now()}`;
+        video.load();
+        video.addEventListener("loadedmetadata", () => {
+          const startT = Math.min(5.2, video.duration * 0.28);
+          video.currentTime = startT;
+          updateFrameUI(findFrameIdx(startT));
+          video.play().catch(() => {});
+        }, { once: true });
+      }
+
+      if (!tickStarted) {
+        tickStarted = true;
+        requestAnimationFrame(tick);
+      }
+    }
+
+    // The project server opens /web/. GitHub Pages serves this folder directly.
+    async function boot() {
+      const query = new URLSearchParams(location.search);
+      if (location.pathname.startsWith("/web/") && !query.has("demo")) {
+        const local = await fetch("/output/matches_manifest.json", {cache: "no-store"});
+        if (local.ok) matchesManifest = await local.json();
+      }
+      if (!matchesManifest.length) {
+        const demo = await fetch("demo/matches_manifest.json");
+        matchesManifest = await demo.json();
+        video = clock;
+        document.body.classList.add("demo");
+      }
+      const initial = matchesManifest.find(m => m.id === query.get("match")) || matchesManifest[0];
+      await loadMatch(initial);
+      // The summary and comparison grow after their data arrives.
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+
+    boot().catch(err => {
+      console.error("Failed to boot Soccer Vision:", err);
+      document.getElementById("seqStatus").textContent = "LOADING ERROR";
+    });
+  </script>
+</body>
+</html>

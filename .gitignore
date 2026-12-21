@@ -1,0 +1,38 @@
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Recordings, training datasets, predictions, and model checkpoints
+/data/
+/output/
+/runs/
+/models/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.pt
+*.pth
+*.pth.tar
+*.onnx
+*.safetensors
+*.mlpackage/
+*.engine
+*.log
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+.vscode/
+.idea/
