@@ -673,7 +673,7 @@ wheels = [
 ]
 
 [[package]]
-name = "indoor-soccer-cv"
+name = "soccer-vision"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

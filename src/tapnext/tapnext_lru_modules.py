@@ -1,4 +1,4 @@
-# Modified for indoor-soccer-cv to use the local src.tapnext package.
+# Modified for soccer-vision to use the local src.tapnext package.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");

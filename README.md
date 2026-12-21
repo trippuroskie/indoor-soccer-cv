@@ -1,8 +1,8 @@
-# Indoor Soccer CV
+# Soccer Vision
 
 I wanted to see how much of a 6v6 match I could reconstruct from one fixed camera. This project tracks players and the ball, maps them onto the pitch, and turns the results into a replay you can explore one touch at a time.
 
-**[Open the interactive demo](https://trippuroskie.github.io/indoor-soccer-cv/)** · [Compare two clips](https://trippuroskie.github.io/indoor-soccer-cv/#compareMatchesSection) · [Analyze your own video](#analyze-your-own-video)
+**[Open the interactive demo](https://trippuroskie.github.io/soccer-vision/)** · [Compare two clips](https://trippuroskie.github.io/soccer-vision/#compareMatchesSection) · [Analyze your own video](#analyze-your-own-video)
 
 [![Annotated match frame showing player IDs, a highlighted player in yellow, and the path of the ball](docs/images/match.png)](https://www.youtube.com/watch?v=iqDbsw3RDV8)
 
@@ -10,7 +10,7 @@ I wanted to see how much of a 6v6 match I could reconstruct from one fixed camer
 
 ## Explore a match
 
-[![Dashboard showing a tactical replay, player speeds, a pitch heatmap, match flow and team comparisons](docs/images/dashboard.png)](https://trippuroskie.github.io/indoor-soccer-cv/)
+[![Dashboard showing a tactical replay, player speeds, a pitch heatmap, match flow and team comparisons](docs/images/dashboard.png)](https://trippuroskie.github.io/soccer-vision/)
 
 The demo opens in **Annotated** with player IDs, team outlines and the ball trail drawn on the actual video. Pause on a pass, switch to **Tracking replay**, and select the receiver on the pitch. Scrub back to see where the run started. Switching views keeps your place, speed and play/pause state.
 
@@ -20,8 +20,8 @@ Watch either 30-second excerpt from Small Pitch FC in the demo. **Original match
 
 | Annotated demo | Original footage |
 | --- | --- |
-| [Matchday 03](https://trippuroskie.github.io/indoor-soccer-cv/?match=smallpitch_md3) | [Small Pitch FC · Red vs Black](https://www.youtube.com/watch?v=iqDbsw3RDV8) |
-| [Matchday 02](https://trippuroskie.github.io/indoor-soccer-cv/?match=smallpitch_md2) | [Small Pitch FC · Tight Game](https://www.youtube.com/watch?v=S7c_eTMWuDM) |
+| [Matchday 03](https://trippuroskie.github.io/soccer-vision/?match=smallpitch_md3) | [Small Pitch FC · Red vs Black](https://www.youtube.com/watch?v=iqDbsw3RDV8) |
+| [Matchday 02](https://trippuroskie.github.io/soccer-vision/?match=smallpitch_md2) | [Small Pitch FC · Tight Game](https://www.youtube.com/watch?v=S7c_eTMWuDM) |
 
 ### Reading the estimates
 
@@ -36,8 +36,8 @@ The clips were also used to develop the ball tracker. These examples illustrate 
 With Python 3.11 or newer, run these commands from a terminal. The replay needs only the standard library.
 
 ```sh
-git clone https://github.com/trippuroskie/indoor-soccer-cv.git
-cd indoor-soccer-cv
+git clone https://github.com/trippuroskie/soccer-vision.git
+cd soccer-vision
 python3 -m src.serve_dashboard
 ```
 
@@ -76,11 +76,11 @@ The baseline command skips optional ball models. For experiments, drop `--no-tie
 
 ## Hosting
 
-[GitHub Pages](https://trippuroskie.github.io/indoor-soccer-cv/) serves just the [web directory](web/) through the [deployment workflow](.github/workflows/pages.yml). To host a fork, change the workflow’s repository guard and the GitHub links, then select **GitHub Actions** as the Pages source in repository settings. Keep personal recordings, player images and private exports outside the published directory.
+[GitHub Pages](https://trippuroskie.github.io/soccer-vision/) serves just the [web directory](web/) through the [deployment workflow](.github/workflows/pages.yml). To host a fork, change the workflow’s repository guard and the GitHub links, then select **GitHub Actions** as the Pages source in repository settings. Keep personal recordings, player images and private exports outside the published directory.
 
 ## Contributing
 
-This is a personal project. Feel free to [fork it](https://github.com/trippuroskie/indoor-soccer-cv/fork) and adapt it to your own games. See [Contributing](CONTRIBUTING.md).
+This is a personal project. Feel free to [fork it](https://github.com/trippuroskie/soccer-vision/fork) and adapt it to your own games. See [Contributing](CONTRIBUTING.md).
 
 ## License and credits
 

@@ -1,4 +1,4 @@
-"""Lightweight Range-capable HTTP server for the live indoor soccer CV analytics dashboard."""
+"""Lightweight Range-capable HTTP server for the live Soccer Vision analytics dashboard."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ class RangeRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve live indoor soccer CV dashboard")
+    parser = argparse.ArgumentParser(description="Serve live Soccer Vision dashboard")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--root", default=".", help="Project root directory")
     args = parser.parse_args()
