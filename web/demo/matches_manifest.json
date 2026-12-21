@@ -103,7 +103,8 @@
       "left_foot": 12.0,
       "headers": 0.0,
       "field_tilt_pct": 88.9
-    }
+    },
+    "annotated_video": "demo/smallpitch_md3/annotated_match.mp4"
   },
   {
     "id": "smallpitch_md2",
@@ -209,6 +210,7 @@
       "left_foot": 9.0,
       "headers": 0.0,
       "field_tilt_pct": 66.7
-    }
+    },
+    "annotated_video": "demo/smallpitch_md2/annotated_match.mp4"
   }
 ]

@@ -15,6 +15,9 @@ dist/
 /runs/
 /models/
 *.mp4
+# Only the two approved 30-second demo excerpts are public.
+!/web/demo/smallpitch_md2/annotated_match.mp4
+!/web/demo/smallpitch_md3/annotated_match.mp4
 *.mov
 *.mkv
 *.avi

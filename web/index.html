@@ -1382,10 +1382,13 @@
       transition: width 0.35s ease;
     }
     #replay { display: none; }
-    .demo #replay { display: block; width: 100%; height: 100%; cursor: pointer; }
-    .demo #matchVideo, .demo #videoSources { display: none; }
+    .tactical #replay { display: block; width: 100%; height: 100%; cursor: pointer; }
+    .tactical #matchVideo, .demo #videoSources, #demoLinks [hidden] { display: none; }
     .demo .hud-pill { cursor: default; }
-    .demo .hud-pill[href] { cursor: pointer; text-decoration: none; }
+    .demo .hud-pill[href], .demo button.hud-pill { cursor: pointer; text-decoration: none; }
+    .demo button.hud-pill:disabled { cursor: default; }
+    .demo:not(.tactical) .video-hud-top { top: auto; bottom: 10px; }
+    .demo:not(.tactical) .hud-pill.active { background: #273962ef; }
     #demoLinks { display: none; }
     .demo #demoLinks { display: flex; }
     @media (max-width: 1120px) {
@@ -1404,7 +1407,11 @@
       .video-hud-top { top: 4px; left: 4px; right: 4px; }
       .hud-pill { font-size: 9px; padding: 3px 5px; }
       #metaHudBadge { display: none; }
-      .demo .video-box { aspect-ratio: 1.65; }
+      .tactical .video-box { aspect-ratio: 1.65; }
+      .demo:not(.tactical) .video-hud-top { bottom: 4px; }
+      .demo .video-hud-top { flex-wrap: wrap; gap: 4px; }
+      .demo .hud-group { gap: 3px; }
+      .demo #focusHudBadge { display: none; }
     }
     section[id] { scroll-margin-top: 52px; }
   </style>
@@ -1432,7 +1439,8 @@
           <canvas id="replay" aria-label="Match replay from tracking data. Select a player to follow them."></canvas>
           <div class="video-hud-top">
             <div class="hud-group" id="demoLinks">
-              <span class="hud-pill active">Tracking replay</span>
+              <button class="hud-pill" id="demoVideo" hidden>Annotated</button>
+              <button class="hud-pill" id="demoPitch">Tracking replay</button>
               <a class="hud-pill" id="sourceLink" target="_blank" rel="noopener">Original match ↗</a>
               <a class="hud-pill" href="https://github.com/trippuroskie/indoor-soccer-cv" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
@@ -1755,6 +1763,10 @@
     const clock = new ReplayClock();
     let video = media;
     let replayDots = [];
+    const demoVideo = document.getElementById("demoVideo");
+    const demoPitch = document.getElementById("demoPitch");
+    let demoMode = false;
+    let preferPitch = false;
     const scrubber = document.getElementById("scrubber");
     const playBtn = document.getElementById("playBtn");
     const timeReadout = document.getElementById("timeReadout");
@@ -2585,17 +2597,19 @@
 
     for (const player of [media, clock]) {
       player.addEventListener("play", () => {
+        if (player !== video) return;
         playBtn.textContent = "❚❚";
         liveBadge.classList.remove("paused");
-        liveText.textContent = player === clock ? "REPLAY" : "LIVE";
+        liveText.textContent = demoMode ? "REPLAY" : "LIVE";
       });
       player.addEventListener("pause", () => {
+        if (player !== video) return;
         playBtn.textContent = "▶";
         liveBadge.classList.add("paused");
         liveText.textContent = "PAUSED";
       });
       player.addEventListener("seeked", () => {
-        if (telemetry) updateFrameUI(findFrameIdx(video.currentTime));
+        if (player === video && telemetry) updateFrameUI(findFrameIdx(video.currentTime));
       });
     }
 
@@ -2637,6 +2651,39 @@
       if (telemetry) drawPitchHeatmap(currentFrameIdx);
     });
 
+    // Use the same transport and telemetry for both views of a demo clip.
+    function showDemoView(onPitch, time = video.currentTime, playing = !video.paused) {
+      const rate = video.playbackRate;
+      video.pause();
+      video = onPitch ? clock : media;
+      document.body.classList.toggle("tactical", onPitch);
+      for (const [button, active] of [[demoVideo, !onPitch], [demoPitch, onPitch]]) {
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+        button.disabled = active;
+      }
+      if (!onPitch && !playing) media.preload = "auto";
+      video.currentTime = time;
+      video.playbackRate = rate;
+      updateFrameUI(findFrameIdx(time));
+      if (playing) video.play().catch(() => {});
+    }
+
+    demoVideo.addEventListener("click", () => {
+      preferPitch = false;
+      showDemoView(false);
+    });
+    demoPitch.addEventListener("click", () => {
+      preferPitch = true;
+      showDemoView(true);
+    });
+    media.addEventListener("error", () => {
+      if (!demoMode || !media.error) return;
+      demoVideo.hidden = true;
+      demoPitch.textContent = "Replay · video unavailable";
+      if (video === media) showDemoView(true, telemetry.frames[currentFrameIdx].t, true);
+    });
+
     // Video Source Switcher
     function setSource(src, activeId) {
       const wasPlaying = !video.paused;
@@ -2658,7 +2705,9 @@
     // Playback Speed Buttons
     document.querySelectorAll(".speed-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        video.playbackRate = parseFloat(btn.dataset.rate);
+        // The browser resets playbackRate to defaultPlaybackRate on load().
+        media.defaultPlaybackRate = Number(btn.dataset.rate);
+        video.playbackRate = media.defaultPlaybackRate;
         document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
       });
@@ -3074,11 +3123,17 @@
       renderEventFeed();
       drawActionDNA();
 
-      if (video === clock) {
+      if (demoMode) {
         document.getElementById("sourceLink").href = entry.source_url;
+        demoVideo.hidden = !entry.annotated_video;
+        demoPitch.textContent = "Tracking replay";
         clock.duration = entry.duration_s;
-        clock.currentTime = Math.min(5.2, clock.duration * 0.28);
-        clock.play();
+        media.pause();
+        media.preload = preferPitch ? "none" : "auto";
+        if (entry.annotated_video) media.src = entry.annotated_video;
+        else media.removeAttribute("src");
+        media.load();
+        showDemoView(preferPitch || !entry.annotated_video, 0, true);
       } else {
         video.src = `${BASE}/annotated_match.mp4?v=${Date.now()}`;
         video.load();
@@ -3106,7 +3161,7 @@
       if (!matchesManifest.length) {
         const demo = await fetch("demo/matches_manifest.json");
         matchesManifest = await demo.json();
-        video = clock;
+        demoMode = true;
         document.body.classList.add("demo");
       }
       const initial = matchesManifest.find(m => m.id === query.get("match")) || matchesManifest[0];

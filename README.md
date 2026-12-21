@@ -12,13 +12,20 @@ I wanted to see how much of a 6v6 match I could reconstruct from one fixed camer
 
 [![Dashboard showing a tactical replay, player speeds, a pitch heatmap, match flow and team comparisons](docs/images/dashboard.png)](https://trippuroskie.github.io/indoor-soccer-cv/)
 
-Try pausing on a pass and selecting the receiver on the pitch. Scrub back a few seconds to see where they started their run. The event feed also lets you jump straight to a touch or shot.
+The demo opens in **Annotated** with player IDs, team outlines and the ball trail drawn on the actual video. Pause on a pass, switch to **Tracking replay**, and select the receiver on the pitch. Scrub back to see where the run started. Switching views keeps your place, speed and play/pause state.
 
-The demo replays tracking data from two 30-second clips of Small Pitch FC, [Matchday 03](https://www.youtube.com/watch?v=iqDbsw3RDV8) and [Matchday 02](https://www.youtube.com/watch?v=S7c_eTMWuDM). **Original match** opens the source on YouTube. The demo runs entirely in the browser. Video processing happens locally.
+The yellow highlight in the video is fixed when the clip is rendered. Selecting a different player updates the tactical replay and dashboard. If video playback fails, the tracking replay opens automatically.
+
+Watch either 30-second excerpt from Small Pitch FC in the demo. **Original match** links to the full game on YouTube.
+
+| Annotated demo | Original footage |
+| --- | --- |
+| [Matchday 03](https://trippuroskie.github.io/indoor-soccer-cv/?match=smallpitch_md3) | [Small Pitch FC · Red vs Black](https://www.youtube.com/watch?v=iqDbsw3RDV8) |
+| [Matchday 02](https://trippuroskie.github.io/indoor-soccer-cv/?match=smallpitch_md2) | [Small Pitch FC · Tight Game](https://www.youtube.com/watch?v=S7c_eTMWuDM) |
 
 ### Reading the estimates
 
-- **Detected** counts frames where the tracker accepted a ball observation. **Coverage** also includes positions filled between observations. A dashed ring marks a filled position. The ball disappears when the tracker has no estimate.
+- **Detected** counts frames where the tracker accepted a ball observation. **Coverage** also includes positions filled between observations. In Tracking replay, a dashed ring marks a filled position. The ball disappears when the tracker has no estimate.
 - **Possession, passes and shots** are inferred from proximity, motion and pitch geometry. A missed ball or a switched player ID can change several stats at once.
 - **Player codes** are local to each clip. Tracking can split one player into several IDs. Distances and speeds depend on camera calibration.
 
@@ -82,4 +89,4 @@ My original code is released under the [MIT License](LICENSE). Third-party code,
 - The local pipeline uses [Ultralytics YOLO](https://www.ultralytics.com/license), available under AGPL-3.0 or an enterprise license. Review those terms before distributing or deploying a combined application. The MIT license here does not relicense Ultralytics or its weights.
 - The [TAPNext implementation](src/tapnext/) comes from [Google DeepMind](https://github.com/google-deepmind/tapnet) under [Apache 2.0](src/tapnext/LICENSE). Imports were adapted for this package.
 - The temporal ball detector follows [WASB-SBDT](https://github.com/nttcom/WASB-SBDT) by Tarashima et al., BMVC 2023. See the [NTT Communications license](docs/WASB-LICENSE.md).
-- Match footage in the annotated still belongs to its original rights holders. The repository includes one example frame and the two tracking samples. It does not include the source recordings or player photos as separate assets.
+- The footage in the example frame and the two annotated excerpts belongs to its original rights holders and is excluded from the MIT license. The full recordings and separate player photos are not included.
