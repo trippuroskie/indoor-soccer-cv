@@ -3159,7 +3159,7 @@
         if (local.ok) matchesManifest = await local.json();
       }
       if (!matchesManifest.length) {
-        const demo = await fetch("demo/matches_manifest.json");
+        const demo = await fetch("demo/matches_manifest.json", {cache: "no-cache"});
         matchesManifest = await demo.json();
         demoMode = true;
         document.body.classList.add("demo");
